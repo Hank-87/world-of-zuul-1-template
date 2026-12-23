@@ -122,9 +122,11 @@ flowchart LR
 
 原版在 `CommandWords.validCommands` 维护命令名，同时在 `Game.processCommand` 逐一比较字符串。如果只在数组加入 `look`，帮助会列出它，解析器也会接受它，但游戏不会执行任何操作。
 
-计划保留 `Command` 作为输入数据，改用一张按注册顺序遍历的 `LinkedHashMap<String, CommandHandler>`。注册表由每局游戏创建，`Parser` 和帮助命令共享其命令名。分派时按名称查找处理器，处理器返回是否退出。重复注册应立即报错。新增命令只需实现处理方法并注册一次。
+计划保留 `Command` 作为输入数据，改用一张按注册顺序遍历的 `LinkedHashMap<String, CommandHandler>`。注册表由每局游戏创建，`Parser` 和帮助命令共享其命令名。分派时按名称查找处理器，处理器返回反馈、退出标志和确认请求。重复注册应立即报错。新增命令只需实现处理方法并注册一次。
 
 验证方法是在测试中注册一个计数命令，检查帮助只列出一次、调用一次后计数为 1，未知命令不改变计数。原有 `go`、`quit`、`help` 保持顺序和行为，继续运行第 1 节的检查。
+
+[详细设计](docs/design.md)包含目标类图、Swing 操作草图、SQLite 存档规则和设计期验证结果。另见[建表草案](docs/save-schema.sql)。
 
 ### 编码规范与时间估算
 
