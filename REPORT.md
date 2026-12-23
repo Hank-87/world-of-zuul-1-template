@@ -32,7 +32,7 @@
 
 ## 2. 原始工程结构
 
-以下分析对应原版 `9c68839`。六个类均位于 [cn.edu.whut.sept.zuul](src/cn/edu/whut/sept/zuul) 包中。
+以下分析对应原版 `9c68839`。六个类均位于 [cn.edu.whut.sept.zuul](https://github.com/Hank-87/world-of-zuul-1-template/tree/9c688399fe804257567817fe9840b65fcbd81d23/src/cn/edu/whut/sept/zuul) 包中。
 
 ```mermaid
 classDiagram
@@ -122,9 +122,46 @@ flowchart LR
 
 原版在 `CommandWords.validCommands` 维护命令名，同时在 `Game.processCommand` 逐一比较字符串。如果只在数组加入 `look`，帮助会列出它，解析器也会接受它，但游戏不会执行任何操作。
 
-计划保留 `Command` 作为输入数据，改用一张按注册顺序遍历的 `LinkedHashMap<String, CommandHandler>`。注册表由每局游戏创建，`Parser` 和帮助命令共享其命令名。分派时按名称查找处理器，处理器返回反馈、退出标志和确认请求。重复注册应立即报错。新增命令只需实现处理方法并注册一次。
+### 第三阶段实现与验证
 
-验证方法是在测试中注册一个计数命令，检查帮助只列出一次、调用一次后计数为 1，未知命令不改变计数。原有 `go`、`quit`、`help` 保持顺序和行为，继续运行第 1 节的检查。
+每局游戏建立自己的 `CommandRegistry`。它用 `LinkedHashMap` 保存命令和处理器，帮助文本直接读取键的插入顺序。原来的 `CommandWords` 和 `processCommand` 条件链已移除。第 2 节保留原版类图供对照。
+
+```mermaid
+flowchart LR
+    A[ConsoleUI] -->|输入行| B[Parser.parse]
+    B --> C[Command]
+    C --> D[Game.execute]
+    D --> E[CommandRegistry.dispatch]
+    E --> F[CommandHandler]
+    F --> G[CommandResult]
+    G -->|文本与退出标志| A
+```
+
+与初稿相比，解析器只负责分词，未知命令在分派时统一处理。这样以后图形界面直接构造命令也会得到相同的校验。当前结果含文本和退出标志，存档覆盖确认留到实现存档时处理。
+
+新增命令时，在游戏构造方法注册处理器即可。例如现有的 `commands.register("go", this::goRoom)` 同时完成了命令绑定和帮助登记。重复名称会抛出异常，原有处理器不受影响。[注册表测试](test/cn/edu/whut/sept/zuul/CommandRegistryTest.java)用临时命令 count 验证了调用次数和未知命令不会误触发处理器。
+
+原版会忽略第三个词，输入 `go east extra` 仍会移动。新版保留命令名之后的全部文本，遇到多余参数会提示用法并保持原位。控制台读到输入结束时也能正常结束循环。
+
+#### 复测方法
+
+在 Windows PowerShell 中将 JAVA_HOME 设为 JDK 21，进入仓库根目录。测试脚本首次运行从 Maven Central 下载 JUnit Platform Console Standalone 1.11.4，并校验 SHA-256。离线时可通过 `-JUnitJar` 指定相同版本的本地文件。
+
+```powershell
+./scripts/test.ps1
+./scripts/smoke.ps1
+& "$env:JAVA_HOME/bin/javadoc.exe" -quiet -private -Werror -Xdoclint:all -encoding UTF-8 -d out/api-docs -sourcepath src cn.edu.whut.sept.zuul
+```
+
+12 月 23 日从提交 `59a1c94` 导出干净副本，使用 JDK 21 复测。严格编译和含私有成员的 Javadoc 检查通过。
+
+| 测试范围 | 通过数 | 重点 |
+|---|---:|---|
+| RoomTest | 3 | 单向出口、替换出口、描述 |
+| CommandRegistryTest | 4 | 注册顺序、重复绑定、隔离和非法名称 |
+| GameTest | 13 | 移动、空行、未知命令、额外参数、退出和多局隔离 |
+| ConsoleUITest | 2 | 输入结束和退出后停止读取 |
+| 控制台脚本 | 8 | 第 1 节的原始交互，单独统计 |
 
 [详细设计](docs/design.md)包含目标类图、Swing 操作草图、SQLite 存档规则和设计期验证结果。另见[建表草案](docs/save-schema.sql)。
 
@@ -144,8 +181,8 @@ flowchart LR
 ## 4. 后续任务
 
 - [x] 描述六个类的职责和关系，绘制原版 UML。
-- [ ] 按 Javadoc 规范标注源码，单独提交并验证远程版本。
+- [x] 按 Javadoc 规范标注源码，单独提交并验证远程版本。
 - [x] 分析命令分派问题，确定增强版功能及验收场景。
-- [ ] 实现并验证新的命令分派方式。
+- [x] 实现并验证新的命令分派方式。
 - [ ] 逐项记录各项扩充的实现及单元测试结果。
 - [ ] 从干净副本复测，核对报告和最终提交。
