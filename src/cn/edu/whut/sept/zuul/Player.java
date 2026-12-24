@@ -15,6 +15,10 @@ final class Player {
     private final Set<Room> visited = new HashSet<>();
     /** 当前停留位置。 */
     private Room room;
+    /** 背包按重量限制，不限制件数。 */
+    private final Inventory bag = new Inventory();
+    /** 初始负重上限。 */
+    private int capacity = 10;
 
     /**
      * 创建玩家。
@@ -62,6 +66,45 @@ final class Player {
      * @return 当前状态
      */
     String status() {
-        return name + " | " + room.getShortDescription() + " | Visited: " + visited.size();
+        return name + " | " + room.getShortDescription() + " | Visited: " + visited.size()
+                + " | Load: " + bag.weight() + "/" + capacity;
+    }
+
+    /**
+     * 同时查看地面与随身物品。
+     * @return 两份独立清单
+     */
+    String items() {
+        return room.floor().describe("Floor") + "\n" + bag.describe("Bag");
+    }
+
+    /**
+     * 确认重量后拾取，恰好达到上限也允许。
+     * @param id 物品标识
+     * @return 拾取结果
+     */
+    String take(String id) {
+        Item item = room.floor().find(id);
+        if (item == null) {
+            return "Not on the floor: " + id + ". Try look.";
+        }
+        if (item.weight() > capacity - bag.weight()) {
+            return "Too heavy. Remaining capacity: " + (capacity - bag.weight());
+        }
+        room.floor().transfer(id, bag);
+        return "Taken: " + id;
+    }
+
+    /**
+     * 将物品留在当前位置。
+     * @param id 物品标识或 all
+     * @return 操作结果
+     */
+    String drop(String id) {
+        if ("all".equals(id)) {
+            int count = bag.transferAll(room.floor());
+            return count == 0 ? "Bag is empty." : "Dropped " + count + " item(s).";
+        }
+        return bag.transfer(id, room.floor()) ? "Dropped: " + id : "Not in bag: " + id;
     }
 }

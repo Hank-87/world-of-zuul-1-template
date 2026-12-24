@@ -45,4 +45,42 @@ final class Inventory {
         }
         return text.toString();
     }
+
+    /**
+     * 按标识查找，不移除物品。
+     * @param id 物品标识
+     * @return 找不到时返回 {@code null}
+     */
+    Item find(String id) {
+        return items.get(id);
+    }
+
+    /**
+     * 目标接受后再从来源移除，避免重名导致物品丢失。
+     * @param id 待移动的物品
+     * @param target 接收清单
+     * @return 源清单中存在该物品时为真
+     */
+    boolean transfer(String id, Inventory target) {
+        Item item = find(id);
+        if (item == null) {
+            return false;
+        }
+        target.add(item);
+        items.remove(id);
+        return true;
+    }
+
+    /**
+     * 一次丢弃整个背包。
+     * @param target 所在房间的地面
+     * @return 移动件数，包括零重量物品
+     */
+    int transferAll(Inventory target) {
+        int count = items.size();
+        for (String id : java.util.List.copyOf(items.keySet())) {
+            transfer(id, target);
+        }
+        return count;
+    }
 }

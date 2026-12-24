@@ -28,6 +28,10 @@ public final class Game {
         commands.register("help", this::help);
         commands.register("look", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: look" : locationDescription()));
+        commands.register("take", c -> itemAction(c, player::take));
+        commands.register("drop", c -> itemAction(c, player::drop));
+        commands.register("items", c -> CommandResult.reply(
+                c.hasSecondWord() ? "Usage: items" : player.items()));
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: status" : player.status()));
@@ -134,5 +138,19 @@ public final class Game {
             return CommandResult.reply("Usage: back");
         }
         return CommandResult.reply(player.back() ? locationDescription() : "No previous room.");
+    }
+
+    /**
+     * 物品命令只接受一个标识。
+     * @param command 输入命令
+     * @param action 通过校验后执行的操作
+     * @return 用法提示或操作结果
+     */
+    private CommandResult itemAction(Command command, java.util.function.Function<String, String> action) {
+        String id = command.getSecondWord();
+        if (id == null || !id.matches("[a-z]+")) {
+            return CommandResult.reply("Usage: " + command.getCommandWord() + " <item>");
+        }
+        return CommandResult.reply(action.apply(id));
     }
 }
