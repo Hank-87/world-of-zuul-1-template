@@ -9,15 +9,26 @@ import java.util.Scanner;
 public final class Game {
     /** 每个处理器绑定当前游戏，帮助按注册顺序列出命令。 */
     private final CommandRegistry commands = new CommandRegistry();
-    /** 移动成功后才更新的位置。 */
-    private Room currentRoom;
+    /** 位置与路径由玩家统一管理。 */
+    private final Player player;
 
     /** 建立校园地图并注册原版命令。 */
     public Game() {
-        currentRoom = createRooms();
+        this("Player");
+    }
+
+    /**
+     * 从校门开始一局游戏。
+     * @param name 玩家姓名
+     */
+    public Game(String name) {
+        player = new Player(name, createRooms());
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::help);
+        commands.register("back", this::back);
+        commands.register("status", c -> CommandResult.reply(
+                c.hasSecondWord() ? "Usage: status" : player.status()));
     }
 
     /**
@@ -52,7 +63,7 @@ public final class Game {
      * @return 房间及其出口
      */
     public String locationDescription() {
-        return currentRoom.getLongDescription();
+        return player.room().getLongDescription();
     }
 
     /**
@@ -90,11 +101,11 @@ public final class Game {
         if (direction.matches(".*\\s.*")) {
             return CommandResult.reply("Usage: go <direction>");
         }
-        Room nextRoom = currentRoom.getExit(direction);
+        Room nextRoom = player.room().getExit(direction);
         if (nextRoom == null) {
             return CommandResult.reply("There is no door!");
         }
-        currentRoom = nextRoom;
+        player.moveTo(nextRoom);
         return CommandResult.reply(locationDescription());
     }
 
@@ -107,5 +118,17 @@ public final class Game {
         return command.hasSecondWord()
                 ? CommandResult.reply("Quit what?")
                 : new CommandResult("Thank you for playing.  Good bye.", true);
+    }
+
+    /**
+     * 回到上一次成功移动前的位置。
+     * @param command 不带参数的返回命令
+     * @return 到达地点或历史为空的提示
+     */
+    private CommandResult back(Command command) {
+        if (command.hasSecondWord()) {
+            return CommandResult.reply("Usage: back");
+        }
+        return CommandResult.reply(player.back() ? locationDescription() : "No previous room.");
     }
 }

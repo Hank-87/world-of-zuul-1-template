@@ -7,10 +7,10 @@ public class Main {
 
     /**
      * 启动一局校园探险。
-     * @param args 启动参数，当前忽略
+     * @param args 可选的玩家姓名
      */
     public static void main(String[] args) {
-        Game game = new Game();
+        Game game = new Game(String.join(" ", args));
         game.play();
     }
 }
