@@ -107,4 +107,12 @@ final class Player {
         }
         return bag.transfer(id, room.floor()) ? "Dropped: " + id : "Not in bag: " + id;
     }
+
+    /**
+     * 经过传送入口时只计入探索进度，不生成停留记录。
+     * @param entrance 传送房间
+     */
+    void visit(Room entrance) {
+        visited.add(entrance);
+    }
 }

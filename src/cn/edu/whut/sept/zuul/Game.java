@@ -11,6 +11,8 @@ public final class Game {
     private final CommandRegistry commands = new CommandRegistry();
     /** 位置与路径由玩家统一管理。 */
     private final Player player;
+    /** 本局校园地图。 */
+    private final Campus campus;
 
     /** 建立校园地图并注册原版命令。 */
     public Game() {
@@ -22,7 +24,17 @@ public final class Game {
      * @param name 玩家姓名
      */
     public Game(String name) {
-        player = new Player(name, createRooms());
+        this(name, new java.util.Random()::nextInt);
+    }
+
+    /**
+     * 使用指定随机源建立可复现的游戏。
+     * @param name 玩家姓名
+     * @param choose 生成候选位置的下标
+     */
+    Game(String name, java.util.function.IntUnaryOperator choose) {
+        campus = new Campus(choose);
+        player = new Player(name, campus.room("outside"));
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::help);
@@ -35,30 +47,6 @@ public final class Game {
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: status" : player.status()));
-    }
-
-    /**
-     * 连接地图中的单向出口。
-     * @return 校门，即游戏起点
-     */
-    private Room createRooms() {
-        Room outside = new Room("outside the main entrance of the university");
-        Room theater = new Room("in a lecture theater");
-        Room pub = new Room("in the campus pub");
-        Room lab = new Room("in a computing lab");
-        Room office = new Room("in the computing admin office");
-
-        lab.floor().add(new Item("camera", "A camera with an empty memory card.", 6));
-        lab.floor().add(new Item("tripod", "A folding steel tripod.", 6));
-        outside.setExit("east", theater);
-        outside.setExit("south", lab);
-        outside.setExit("west", pub);
-        theater.setExit("west", outside);
-        pub.setExit("east", outside);
-        lab.setExit("north", outside);
-        lab.setExit("east", office);
-        office.setExit("west", lab);
-        return outside;
     }
 
     /** 使用标准输入和输出启动命令行界面。 */
@@ -112,6 +100,11 @@ public final class Game {
         Room nextRoom = player.room().getExit(direction);
         if (nextRoom == null) {
             return CommandResult.reply("There is no door!");
+        }
+        if (nextRoom == campus.room("portal")) {
+            player.visit(nextRoom);
+            player.moveTo(campus.landing());
+            return CommandResult.reply("The anomalous lab teleports you!\n" + locationDescription());
         }
         player.moveTo(nextRoom);
         return CommandResult.reply(locationDescription());
