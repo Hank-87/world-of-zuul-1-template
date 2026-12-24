@@ -13,6 +13,8 @@ public final class Game {
     private final Player player;
     /** 本局校园地图。 */
     private final Campus campus;
+    /** 每局独立的实验数据调查。 */
+    private final Quest quest = new Quest();
 
     /** 使用默认姓名开始游戏。 */
     public Game() {
@@ -42,8 +44,11 @@ public final class Game {
                 c.hasSecondWord() ? "Usage: look" : locationDescription()));
         commands.register("map", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: map" : campus.map(player)));
-        commands.register("use", c -> itemAction(c, id ->
-                "card".equals(id) ? campus.unlock(player) : "Usage: use card"));
+        commands.register("use", c -> itemAction(c, id -> switch (id) {
+            case "card" -> campus.unlock(player);
+            case "usb" -> quest.restore(player, campus);
+            default -> "Usage: use card | use usb";
+        }));
         commands.register("eat", c -> itemAction(c, player::eat));
         commands.register("take", c -> itemAction(c, player::take));
         commands.register("drop", c -> itemAction(c, player::drop));
@@ -174,10 +179,6 @@ public final class Game {
         if (npc == null || !npc.id.equals(command.getSecondWord())) {
             return CommandResult.reply("That person is not here. Try look.");
         }
-        return CommandResult.reply(switch (npc) {
-            case GUARD -> "Guard: The professor is still in the lab. Go south from here.";
-            case PROFESSOR -> "Professor: The readings are gone. Could you check the library backup?";
-            case LIBRARIAN -> "Librarian: Ask the professor which experiment you need first.";
-        });
+        return CommandResult.reply(quest.talk(npc, player));
     }
 }
