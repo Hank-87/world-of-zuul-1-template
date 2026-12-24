@@ -49,6 +49,7 @@ public final class Game {
         commands.register("drop", c -> itemAction(c, player::drop));
         commands.register("items", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: items" : player.items()));
+        commands.register("talk", this::talk);
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: status" : player.status()));
@@ -64,7 +65,8 @@ public final class Game {
      * @return 房间及其出口
      */
     public String locationDescription() {
-        return player.room().getLongDescription();
+        Npc npc = Npc.at(campus, player.room());
+        return player.room().getLongDescription() + (npc == null ? "" : "\nTalk: talk " + npc.id);
     }
 
     /**
@@ -89,6 +91,7 @@ public final class Game {
                 + "\nMove: go north, go east, go south, go west. Type back to retrace a step."
                 + "\nTry: look, take camera, items, drop camera or drop all."
                 + "\nUse: eat cookie to raise your limit, use card in the office."
+                + "\nTalk: talk guard at the gate, talk professor in the lab or talk librarian in the library."
                 + "\nCheck: map for routes, status for your load and progress.");
     }
 
@@ -156,5 +159,25 @@ public final class Game {
             return CommandResult.reply("Usage: " + command.getCommandWord() + " <item>");
         }
         return CommandResult.reply(action.apply(id));
+    }
+
+    /**
+     * 先核对人物与地点，防止远程触发剧情。
+     * @param command 对话命令
+     * @return 在场角色的回答或用法
+     */
+    private CommandResult talk(Command command) {
+        if (!command.hasSecondWord() || !command.getSecondWord().matches("[a-z]+")) {
+            return CommandResult.reply("Usage: talk <person>");
+        }
+        Npc npc = Npc.at(campus, player.room());
+        if (npc == null || !npc.id.equals(command.getSecondWord())) {
+            return CommandResult.reply("That person is not here. Try look.");
+        }
+        return CommandResult.reply(switch (npc) {
+            case GUARD -> "Guard: The professor is still in the lab. Go south from here.";
+            case PROFESSOR -> "Professor: The readings are gone. Could you check the library backup?";
+            case LIBRARIAN -> "Librarian: Ask the professor which experiment you need first.";
+        });
     }
 }
