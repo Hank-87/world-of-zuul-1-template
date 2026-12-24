@@ -29,7 +29,7 @@ final class ConsoleUI {
         output.println();
         output.println("Welcome to the World of Zuul!");
         output.println("The campus is quiet. A light is still on in the lab to the south.");
-        output.println("Try 'go south' to visit the lab, 'map' for directions or 'help' for examples.");
+        output.println("Type 'task' for your next command, 'map' for directions or 'help' for examples.");
         output.println();
         output.println(game.locationDescription());
         while (true) {

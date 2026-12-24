@@ -98,4 +98,46 @@ final class Quest {
         stage = Stage.RESTORED;
         return "Data restored. Return to the lab and talk professor.";
     }
+
+    /**
+     * 根据现场状态重新计算提示，物品被移走后仍能继续调查。
+     * @param player 玩家
+     * @param campus 当前地图
+     * @return 任务目标和下一条可执行命令
+     */
+    String hint(Player player, Campus campus) {
+        String target;
+        String action;
+        switch (stage) {
+            case NEW, RESTORED -> {
+                target = "lab";
+                action = "talk professor";
+            }
+            case ACCEPTED -> {
+                target = "library";
+                action = "talk librarian";
+            }
+            case LOCATED -> {
+                boolean locked = campus.locked(campus.room("server"));
+                if (!player.carries("usb") || (locked && !player.carries("card"))) {
+                    String item = player.carries("usb") ? "card" : "usb";
+                    target = campus.locate(item);
+                    action = "take " + item;
+                    if (player.remainingCapacity() < campus.room(target).floor().find(item).weight()) {
+                        return "Bag full. Make room for " + item + " in " + target
+                                + ".\nNext: " + player.lightenLoad();
+                    }
+                } else {
+                    target = locked ? "office" : "server";
+                    action = locked ? "use card" : "use usb";
+                }
+            }
+            case COMPLETE -> {
+                return "Complete: the experiment data is safe. Explore or type quit.";
+            }
+            default -> throw new IllegalStateException("Unexpected stage: " + stage);
+        }
+        return "Goal: " + action + " in " + target + ".\nNext: "
+                + campus.nextStep(player.room(), target, action);
+    }
 }

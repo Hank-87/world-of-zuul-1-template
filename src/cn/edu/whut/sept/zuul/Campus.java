@@ -151,4 +151,51 @@ final class Campus {
         });
         return text.toString().stripTrailing();
     }
+
+    /**
+     * 按地面清单查找玩家放下的任务物品。
+     * @param id 物品标识
+     * @return 当前所在房间标识
+     * @throws IllegalStateException 未携带的任务物品也不在地图上
+     */
+    String locate(String id) {
+        return rooms.entrySet().stream()
+                .filter(entry -> entry.getValue().floor().find(id) != null)
+                .map(Map.Entry::getKey).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing item: " + id));
+    }
+
+    /**
+     * 广度优先寻找最短步行路线。跳过锁门和随机传送，返回第一步。
+     * @param start 当前位置
+     * @param target 目标地点标识
+     * @param action 到达后可执行的命令
+     * @return 一条能直接输入的命令
+     */
+    String nextStep(Room start, String target, String action) {
+        Room goal = room(target);
+        if (start == goal) {
+            return action;
+        }
+        java.util.Queue<Room> queue = new java.util.ArrayDeque<>();
+        Map<Room, String> first = new java.util.HashMap<>();
+        first.put(start, "");
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            Room here = queue.remove();
+            for (String direction : new String[]{"north", "east", "south", "west"}) {
+                Room next = here.getExit(direction);
+                if (next == null || locked(next) || next == room("portal") || first.containsKey(next)) {
+                    continue;
+                }
+                String step = here == start ? "go " + direction : first.get(here);
+                if (next == goal) {
+                    return step;
+                }
+                first.put(next, step);
+                queue.add(next);
+            }
+        }
+        throw new IllegalStateException("No walking route to " + target);
+    }
 }

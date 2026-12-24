@@ -88,8 +88,8 @@ final class Player {
         if (item == null) {
             return "Not on the floor: " + id + ". Try look.";
         }
-        if (item.weight() > capacity - bag.weight()) {
-            return "Too heavy. Remaining capacity: " + (capacity - bag.weight());
+        if (item.weight() > remainingCapacity()) {
+            return "Too heavy. Remaining capacity: " + (remainingCapacity());
         }
         room.floor().transfer(id, bag);
         return "Taken: " + id;
@@ -148,5 +148,21 @@ final class Player {
      */
     boolean hasVisited(Room place) {
         return visited.contains(place);
+    }
+
+    /**
+     * 查询背包还能承受的重量。
+     * @return 剩余负重
+     */
+    int remainingCapacity() {
+        return capacity - bag.weight();
+    }
+
+    /**
+     * 满载时给出单件丢弃建议。
+     * @return 可释放负重的命令
+     */
+    String lightenLoad() {
+        return "drop " + bag.heaviestOptionalItem();
     }
 }

@@ -91,4 +91,14 @@ final class Inventory {
     boolean consumeCookie() {
         return items.remove("cookie") != null;
     }
+
+    /**
+     * 在满载时推荐一件非任务物品，不让玩家为取卡而丢下备份。
+     * @return 最重的可放下物品标识
+     */
+    String heaviestOptionalItem() {
+        return items.values().stream()
+                .filter(item -> !item.id().equals("card") && !item.id().equals("usb"))
+                .max(java.util.Comparator.comparingInt(Item::weight)).orElseThrow().id();
+    }
 }
