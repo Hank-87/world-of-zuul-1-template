@@ -26,6 +26,8 @@ public final class Game {
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::help);
+        commands.register("look", c -> CommandResult.reply(
+                c.hasSecondWord() ? "Usage: look" : locationDescription()));
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: status" : player.status()));
@@ -42,6 +44,8 @@ public final class Game {
         Room lab = new Room("in a computing lab");
         Room office = new Room("in the computing admin office");
 
+        lab.floor().add(new Item("camera", "A camera with an empty memory card.", 6));
+        lab.floor().add(new Item("tripod", "A folding steel tripod.", 6));
         outside.setExit("east", theater);
         outside.setExit("south", lab);
         outside.setExit("west", pub);

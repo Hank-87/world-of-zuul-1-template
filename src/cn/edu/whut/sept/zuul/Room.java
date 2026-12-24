@@ -7,7 +7,18 @@ import java.util.HashMap;
 public class Room
 {
     /** 不含出口的方位短语。 */
-    private String description;
+    private final String description;
+    /** 房间地面上的物品。 */
+    private final Inventory floor = new Inventory();
+
+    /**
+     * 获取本房间的物品清单。
+     * @return 地面清单
+     */
+    Inventory floor() {
+        return floor;
+    }
+
     /** 以方向为键的相邻房间表。 */
     private HashMap<String, Room> exits;
 
@@ -46,7 +57,7 @@ public class Room
      */
     public String getLongDescription()
     {
-        return "You are " + description + ".\n" + getExitString();
+        return "You are " + description + ".\n" + getExitString() + "\n" + floor.describe("Floor");
     }
 
     /**
