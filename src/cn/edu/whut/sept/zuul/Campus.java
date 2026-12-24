@@ -198,4 +198,12 @@ final class Campus {
         }
         throw new IllegalStateException("No walking route to " + target);
     }
+
+    /**
+     * 获取本局地点总数，含传送入口。
+     * @return 地点数
+     */
+    int size() {
+        return rooms.size();
+    }
 }

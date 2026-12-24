@@ -42,7 +42,7 @@ class BackpackTest {
     @Test
     void exactlyFullAndBulkDrop() {
         Room start = new Room("test");
-        Player player = new Player("Lee", start);
+        Player player = new Player("Lee", start, 1);
         start.floor().add(new Item("book", "Textbook", 4));
         start.floor().add(new Item("camera", "Camera", 6));
         player.take("book");

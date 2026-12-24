@@ -36,7 +36,7 @@ public final class Game {
      */
     Game(String name, java.util.function.IntUnaryOperator choose) {
         campus = new Campus(choose);
-        player = new Player(name, campus.room("outside"));
+        player = new Player(name, campus.room("outside"), campus.size());
         commands.register("go", this::goRoom);
         commands.register("quit", this::quit);
         commands.register("help", this::help);
@@ -122,13 +122,16 @@ public final class Game {
         if (campus.locked(nextRoom)) {
             return CommandResult.reply("The server room is locked. Use the card in the office.");
         }
-        if (nextRoom == campus.room("portal")) {
+        boolean explored = player.exploredAll();
+        boolean portal = nextRoom == campus.room("portal");
+        if (portal) {
             player.visit(nextRoom);
-            player.moveTo(campus.landing());
-            return CommandResult.reply("The anomalous lab teleports you!\n" + locationDescription());
+            nextRoom = campus.landing();
         }
         player.moveTo(nextRoom);
-        return CommandResult.reply(locationDescription());
+        String message = portal ? "The anomalous lab teleports you!\n" : "";
+        String badge = !explored && player.exploredAll() ? "\nUnlocked: Campus Guide" : "";
+        return CommandResult.reply(message + locationDescription() + badge);
     }
 
     /**

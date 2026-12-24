@@ -19,13 +19,19 @@ final class Player {
     private final Inventory bag = new Inventory();
     /** 初始负重上限。 */
     private int capacity = 10;
+    /** 首次同时携带两件摄影器材后永久保留。 */
+    private boolean photoBadge;
+    /** 校园地点总数，用于探索进度。 */
+    private final int roomCount;
 
     /**
-     * 创建玩家。
-     * @param name 显示名，空白时使用 Player
+     * 在指定规模的校园中开始探索。
+     * @param name 显示名
      * @param start 出生地点
+     * @param roomCount 校园地点总数
      */
-    Player(String name, Room start) {
+    Player(String name, Room start, int roomCount) {
+        this.roomCount = roomCount;
         this.name = name.isBlank() ? "Player" : name.strip();
         room = start;
         visited.add(start);
@@ -66,8 +72,9 @@ final class Player {
      * @return 当前状态
      */
     String status() {
-        return name + " | " + room.getShortDescription() + " | Visited: " + visited.size()
-                + " | Load: " + bag.weight() + "/" + capacity;
+        return name + " | " + room.getShortDescription() + " | Visited: " + visited.size() + "/" + roomCount
+                + " | Load: " + bag.weight() + "/" + capacity
+                + "\nBadges: " + badges();
     }
 
     /**
@@ -92,6 +99,10 @@ final class Player {
             return "Too heavy. Remaining capacity: " + (remainingCapacity());
         }
         room.floor().transfer(id, bag);
+        if (!photoBadge && carries("camera") && carries("tripod")) {
+            photoBadge = true;
+            return "Taken: " + id + "\nUnlocked: Photo Partners";
+        }
         return "Taken: " + id;
     }
 
@@ -164,5 +175,28 @@ final class Player {
      */
     String lightenLoad() {
         return "drop " + bag.heaviestOptionalItem();
+    }
+
+    /**
+     * 传送入口也计作探索地点。
+     * @return 是否已到访全部地点
+     */
+    boolean exploredAll() {
+        return visited.size() == roomCount;
+    }
+
+    /**
+     * 汇总本局已获得的成就。
+     * @return 成就名称，尚未取得时显示 none
+     */
+    private String badges() {
+        java.util.List<String> earned = new java.util.ArrayList<>();
+        if (exploredAll()) {
+            earned.add("Campus Guide");
+        }
+        if (photoBadge) {
+            earned.add("Photo Partners");
+        }
+        return earned.isEmpty() ? "none" : String.join(", ", earned);
     }
 }

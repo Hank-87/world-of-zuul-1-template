@@ -35,7 +35,7 @@ class CookieTest {
     @Test
     void zeroWeightPickupWorksEvenAtCapacity() {
         Room start = new Room("test");
-        Player player = new Player("Lee", start);
+        Player player = new Player("Lee", start, 1);
         start.floor().add(new Item("box", "Heavy box", 10));
         start.floor().add(new Item("cookie", "Food", 0));
         player.take("box");
