@@ -131,4 +131,22 @@ final class Player {
         capacity += 2;
         return "You ate the cookie. Capacity: " + capacity;
     }
+
+    /**
+     * 查询背包，使用门禁卡时不消耗道具。
+     * @param id 物品标识
+     * @return 是否随身携带
+     */
+    boolean carries(String id) {
+        return bag.find(id) != null;
+    }
+
+    /**
+     * 查询探索记录。
+     * @param place 地图节点
+     * @return 是否曾经进入
+     */
+    boolean hasVisited(Room place) {
+        return visited.contains(place);
+    }
 }

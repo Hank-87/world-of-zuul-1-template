@@ -10,6 +10,8 @@ final class Campus {
     private final Map<String, Room> rooms = new LinkedHashMap<>();
     /** 在给定上界内选择随机下标，测试可以指定落点。 */
     private final IntUnaryOperator choose;
+    /** 刷卡后保持开启，直到本局结束。 */
+    private boolean unlocked;
 
     /**
      * 建立双向道路，异常实验室只有入口。
@@ -93,5 +95,60 @@ final class Campus {
     Room landing() {
         String[] destinations = {"outside", "theater", "garden"};
         return room(destinations[choose.applyAsInt(destinations.length)]);
+    }
+
+    /**
+     * 判断目标是否需要先刷卡。
+     * @param destination 目的地
+     * @return 当前门禁是否阻止进入
+     */
+    boolean locked(Room destination) {
+        return destination == room("server") && !unlocked;
+    }
+
+    /**
+     * 在办公室的读卡器上使用门禁卡。
+     * @param player 操作人
+     * @return 开门结果或缺少的条件
+     */
+    String unlock(Player player) {
+        if (player.room() != room("office")) {
+            return "The card reader is in the office.";
+        }
+        if (unlocked) {
+            return "The server room is already open.";
+        }
+        if (!player.carries("card")) {
+            return "Take the card first.";
+        }
+        unlocked = true;
+        return "Door unlocked. Go east to enter the server room.";
+    }
+
+    /**
+     * 直接读取各房间的出口，避免地图和实际路线不一致。
+     * @param player 提供当前位置和到访记录
+     * @return 各方向对应的目的地和门禁状态
+     */
+    String map(Player player) {
+        StringBuilder text = new StringBuilder("@ here   + visited   - unexplored   Door: ")
+                .append(unlocked ? "open" : "locked");
+        text.append("\nRoom           North       East        South       West");
+        Map<Room, String> ids = new java.util.HashMap<>();
+        rooms.forEach((id, room) -> ids.put(room, id));
+        rooms.forEach((id, place) -> {
+            String mark = place == player.room() ? "@" : player.hasVisited(place) ? "+" : "-";
+            text.append(String.format("%n%-15s", mark + id));
+            if (place == room("portal")) {
+                text.append("Random transfer to outside, theater or garden");
+            } else {
+                for (String direction : new String[]{"north", "east", "south", "west"}) {
+                    Room destination = place.getExit(direction);
+                    String label = ids.getOrDefault(destination, ".");
+                    text.append(String.format("%-12s", locked(destination) ? label + "[X]" : label));
+                }
+            }
+        });
+        return text.toString().stripTrailing();
     }
 }

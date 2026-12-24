@@ -40,6 +40,10 @@ public final class Game {
         commands.register("help", this::help);
         commands.register("look", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: look" : locationDescription()));
+        commands.register("map", c -> CommandResult.reply(
+                c.hasSecondWord() ? "Usage: map" : campus.map(player)));
+        commands.register("use", c -> itemAction(c, id ->
+                "card".equals(id) ? campus.unlock(player) : "Usage: use card"));
         commands.register("eat", c -> itemAction(c, player::eat));
         commands.register("take", c -> itemAction(c, player::take));
         commands.register("drop", c -> itemAction(c, player::drop));
@@ -101,6 +105,9 @@ public final class Game {
         Room nextRoom = player.room().getExit(direction);
         if (nextRoom == null) {
             return CommandResult.reply("There is no door!");
+        }
+        if (campus.locked(nextRoom)) {
+            return CommandResult.reply("The server room is locked. Use the card in the office.");
         }
         if (nextRoom == campus.room("portal")) {
             player.visit(nextRoom);
