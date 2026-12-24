@@ -40,6 +40,7 @@ public final class Game {
         commands.register("help", this::help);
         commands.register("look", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: look" : locationDescription()));
+        commands.register("eat", c -> itemAction(c, player::eat));
         commands.register("take", c -> itemAction(c, player::take));
         commands.register("drop", c -> itemAction(c, player::drop));
         commands.register("items", c -> CommandResult.reply(

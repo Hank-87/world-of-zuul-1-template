@@ -115,4 +115,20 @@ final class Player {
     void visit(Room entrance) {
         visited.add(entrance);
     }
+
+    /**
+     * 只有取出饼干成功时才提升负重。
+     * @param id 请求食用的物品标识
+     * @return 食用结果
+     */
+    String eat(String id) {
+        if (!"cookie".equals(id)) {
+            return "Usage: eat cookie";
+        }
+        if (!bag.consumeCookie()) {
+            return "No cookie in your bag.";
+        }
+        capacity += 2;
+        return "You ate the cookie. Capacity: " + capacity;
+    }
 }

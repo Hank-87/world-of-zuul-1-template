@@ -83,4 +83,12 @@ final class Inventory {
         }
         return count;
     }
+
+    /**
+     * 只允许饼干离开游戏，避免误删任务物品。
+     * @return 实际消耗了一块饼干时为真
+     */
+    boolean consumeCookie() {
+        return items.remove("cookie") != null;
+    }
 }

@@ -81,6 +81,9 @@ final class Campus {
         room("dorm").floor().add(new Item("lamp", "A desk lamp.", 3));
         room("dorm").floor().add(new Item("pen", "A blue fountain pen.", 1));
         room("gym").floor().add(new Item("ball", "A basketball.", 3));
+        String[] hidingPlaces = {"pub", "dorm", "garden", "theater"};
+        room(hidingPlaces[choose.applyAsInt(hidingPlaces.length)]).floor()
+                .add(new Item("cookie", "Magic cookie. Eat it to carry two extra units.", 0));
     }
 
     /**
