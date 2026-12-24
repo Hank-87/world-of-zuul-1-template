@@ -14,7 +14,7 @@ public final class Game {
     /** 本局校园地图。 */
     private final Campus campus;
 
-    /** 建立校园地图并注册原版命令。 */
+    /** 使用默认姓名开始游戏。 */
     public Game() {
         this("Player");
     }
@@ -85,8 +85,11 @@ public final class Game {
         if (command.hasSecondWord()) {
             return CommandResult.reply("Usage: help");
         }
-        return CommandResult.reply("You are lost. You are alone. You wander\n"
-                + "around at the university.\n\nYour command words are:\n" + commands.names());
+        return CommandResult.reply("Your command words are:\n" + commands.names()
+                + "\nMove: go north, go east, go south, go west. Type back to retrace a step."
+                + "\nTry: look, take camera, items, drop camera or drop all."
+                + "\nUse: eat cookie to raise your limit, use card in the office."
+                + "\nCheck: map for routes, status for your load and progress.");
     }
 
     /**

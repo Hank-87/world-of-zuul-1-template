@@ -103,7 +103,7 @@ final class Player {
     String drop(String id) {
         if ("all".equals(id)) {
             int count = bag.transferAll(room.floor());
-            return count == 0 ? "Bag is empty." : "Dropped " + count + " item(s).";
+            return count == 0 ? "Bag is empty." : "Items dropped: " + count;
         }
         return bag.transfer(id, room.floor()) ? "Dropped: " + id : "Not in bag: " + id;
     }

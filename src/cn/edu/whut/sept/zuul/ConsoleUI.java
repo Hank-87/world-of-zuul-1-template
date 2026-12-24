@@ -28,8 +28,8 @@ final class ConsoleUI {
     void run() {
         output.println();
         output.println("Welcome to the World of Zuul!");
-        output.println("World of Zuul is a new, incredibly boring adventure game.");
-        output.println("Type 'help' if you need help.");
+        output.println("The campus is quiet. A light is still on in the lab to the south.");
+        output.println("Try 'go south' to visit the lab, 'map' for directions or 'help' for examples.");
         output.println();
         output.println(game.locationDescription());
         while (true) {
