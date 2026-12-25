@@ -155,10 +155,13 @@ class PanelTest {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel p = panel(new Game());
             var before = p.model.state;
+            var locations = new java.util.ArrayList<String>();
+            p.onLocation = locations::add;
             p.startFilm();
             click(p, "nextShot");
             click(p, "nextShot");
             click(p, "nextShot");
+            assertEquals(java.util.List.of("outside","outside","lab","outside"),locations);
             assertEquals(before, p.model.state);
             p.startFilm();
             click(p, "skipFilm");
@@ -187,6 +190,22 @@ class PanelTest {
             assertEquals("bag",p.model.state.items().get("camera"));
             assertEquals("lab",p.model.state.items().get("tripod"));
             assertEquals(1,p.model.state.history().size());
+            g.dispose();
+        });
+    }
+
+    @Test
+    void timerFinishesIntroAndReturnsSoundToTheGate() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            var g = new BufferedImage(936,700,BufferedImage.TYPE_INT_RGB).createGraphics();
+            p.paint(g);
+            p.startFilm();
+            for (int i=0;i<3;i++) p.tick(System.nanoTime()+5000000000L);
+            p.paint(g);
+            assertEquals("outside",p.sceneLocation());
+            assertTrue(p.buttons.containsKey("map:south"));
+            assertFalse(p.buttons.containsKey("skipFilm"));
             g.dispose();
         });
     }

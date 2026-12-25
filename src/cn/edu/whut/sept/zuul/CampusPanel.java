@@ -31,6 +31,8 @@ final class CampusPanel extends JPanel {
     boolean busy;
     /** 低动态模式下不启动定时器。 */
     boolean motion = true;
+    /** 画面地点改变时通知声音播放器。 */
+    Consumer<String> onLocation = room -> { };
     /** 玩家外观和当前的短距离行走。 */
     private Student student = new Student();
     /** 演出中的镜头编号，负数表示正常游戏。 */
@@ -53,6 +55,10 @@ final class CampusPanel extends JPanel {
             if (arrived.startsWith("talk ")) student.left = !model.state.room().equals("outside");
             dispatch(arrived);
         }
+        if (portal && now-entered >= 720000000L) {
+            portal = false;
+            onLocation.accept(sceneLocation());
+        }
         if (shot >= 0 && now - cut >= 4200000000L) nextShot(false);
         repaint();
     }
@@ -61,6 +67,7 @@ final class CampusPanel extends JPanel {
     void startFilm() {
         shot = 0;
         cut = System.nanoTime();
+        onLocation.accept(sceneLocation());
         refresh();
     }
 
@@ -72,6 +79,7 @@ final class CampusPanel extends JPanel {
         shot = skip || shot == 2 ? -1 : shot + 1;
         if (shot < 0 && !ending && motion) student.arrive("north",System.nanoTime());
         cut = System.nanoTime();
+        onLocation.accept(sceneLocation());
         refresh();
     }
 
@@ -200,6 +208,7 @@ final class CampusPanel extends JPanel {
             student = new Student();
         }
         entered = 0;
+        portal = false;
         if (motion && isShowing()) {
             if (!model.state.room().equals(before.room())) {
                 entered = System.nanoTime();
@@ -220,6 +229,7 @@ final class CampusPanel extends JPanel {
         }
         ending = !complete && model.state.stage() == Quest.Stage.COMPLETE;
         if (ending) startFilm();
+        else onLocation.accept(sceneLocation());
         refresh();
     }
 
@@ -381,10 +391,20 @@ final class CampusPanel extends JPanel {
         g.dispose();
     }
 
+    /**
+     * 让画面和环境声共享同一个地点。
+     * @return 当前镜头、传送场景或玩家所在地
+     */
+    String sceneLocation() {
+        if (shot >= 0) return ending ? (shot == 0 ? "server" : "lab") : (shot == 2 ? "lab" : "outside");
+        if (model == null) return "";
+        return portal ? "portal" : model.state.room();
+    }
+
     /** 校门来信和实验曲线恢复各分三个镜头。 */
     private void film() {
         double progress = motion ? Math.clamp((System.nanoTime()-cut)/4200000000.0, 0, 1) : 1;
-        String place = ending ? (shot == 0 ? "server" : "lab") : (shot == 2 ? "lab" : "outside");
+        String place = sceneLocation();
         int zoom = (int)(progress*28);
         scene(place, -zoom, -102-zoom/2, 1200+2*zoom, 768+zoom);
         rect(0,0,1200,601,new Color(8,17,35,shot == 1 ? 121 : 35),0);
@@ -497,6 +517,7 @@ final class CampusPanel extends JPanel {
     void setMotion(boolean enabled) {
         motion = enabled;
         if (!enabled) student = new Student();
+        portal = false;
         entered = until = spoken = 0;
         if (enabled && isDisplayable()) pulse.start();
         else pulse.stop();

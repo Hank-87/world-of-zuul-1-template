@@ -27,6 +27,7 @@ final class SwingUI {
      */
     SwingUI(SaveStore store) {
         this.store = store;
+        panel.onLocation = sound::enter;
         UIManager.put("OptionPane.yesButtonText", "确定");
         UIManager.put("OptionPane.noButtonText", "取消");
         UIManager.put("OptionPane.okButtonText", "确定");
@@ -129,7 +130,8 @@ final class SwingUI {
                 JOptionPane.showMessageDialog(frame, new JScrollPane(area), "调查日志 · 最新在前", JOptionPane.PLAIN_MESSAGE);
             }
             case "help" -> JOptionPane.showMessageDialog(frame,
-                    "任务提示只显示线索。点击档案柜输入密码。教室和花园的停电记录与档案柜有关。\n"
+                    "演出中按空格继续或按 Esc 跳过。人物走到目标后才会操作。\n"
+                    + "任务提示只显示线索。点击档案柜输入密码。教室和花园的停电记录与档案柜有关。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
                     + "在机房备齐网线、保险丝和工具箱，使用工具箱完成维修。\n"
                     + "点击人物交谈，点击场景物品拾取。选中背包格子查看用途或放下。归还铜哨和修好服务器均可解锁成就。\n"
@@ -154,7 +156,6 @@ final class SwingUI {
                 }
                 GameSnapshot previous = panel.model.state;
                 panel.perform(key);
-                sound.enter(panel.model.state.room());
                 if (!previous.equals(panel.model.state)) sound.cue(key);
             }
         }
@@ -261,7 +262,7 @@ final class SwingUI {
                     panel.large = value.equals("large");
                     panel.setMotion(animate);
                     sound.surroundings = surroundings;
-                    sound.enter(panel.model == null ? "" : panel.model.state.room());
+                    sound.enter(panel.sceneLocation());
                     sound.configure(backgroundMusic, playEffects);
                 });
             }
