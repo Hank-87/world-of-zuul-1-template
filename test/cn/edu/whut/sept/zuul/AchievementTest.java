@@ -43,6 +43,30 @@ class AchievementTest {
     }
 
     @Test
+    void completeMapAndFourBadgesSurviveSavingAfterTheEnding(
+            @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+        follow("go west,take cookie,eat cookie,back,go south,talk professor,take camera,take tripod,drop all,back");
+        follow("go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,go east,back");
+        follow("back,back,back,talk guard,go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
+        follow("go south,go east,use card,go east,take cable,use toolkit,use usb,back,back");
+        String ending = run("talk professor");
+        assertTrue(ending.contains("Case closed"));
+        assertTrue(ending.contains("Visited: 12/12"));
+        for (String badge : java.util.List.of("Campus Guide","Photo Partners","Good Neighbor","Repair Expert")) {
+            assertTrue(ending.contains(badge),badge);
+        }
+        var store = new SaveStore(directory.resolve("finished.db"));
+        store.save(3,game.snapshot());
+        Game restored = store.load(3);
+        assertEquals(game.snapshot(),restored.snapshot());
+        var view = new DesktopModel(restored);
+        assertEquals(12,view.discoveredMap().size());
+        assertFalse(view.discoveredMap().containsValue("?"));
+        assertFalse(restored.execute(Parser.parse("talk professor")).message().contains("Case closed"));
+        assertEquals(game.snapshot(),restored.snapshot());
+    }
+
+    @Test
     void endingIncludesBadgesWithoutRequiringBoth() {
         follow("go west,take cookie,eat cookie,back,go south,talk professor,take tripod,take camera");
         follow("drop all,back,go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
