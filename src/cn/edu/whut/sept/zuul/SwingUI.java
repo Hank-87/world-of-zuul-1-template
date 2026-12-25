@@ -54,8 +54,10 @@ final class SwingUI {
     void show() {
         frame.setVisible(true);
         background(() -> Map.of("font", store.setting("font", null), "motion", store.setting("motion", null),
+                "surroundings", store.setting("surroundings", null),
                 "music", store.setting("music", null), "effects", store.setting("effects", null)),
                 prefs -> {
+                    sound.surroundings = !"off".equals(prefs.get("surroundings"));
                     sound.configure("on".equals(prefs.get("music")), !"off".equals(prefs.get("effects")));
                     panel.large = "large".equals(prefs.get("font"));
                     panel.setMotion(!"off".equals(prefs.get("motion")));
@@ -88,6 +90,7 @@ final class SwingUI {
     private void start(Game game) {
         panel.model = new DesktopModel(game);
         panel.ending = false;
+        sound.enter(panel.model.state.room());
         checkpoint = panel.model.state;
         panel.refresh();
     }
@@ -151,6 +154,7 @@ final class SwingUI {
                 }
                 GameSnapshot previous = panel.model.state;
                 panel.perform(key);
+                sound.enter(panel.model.state.room());
                 if (!previous.equals(panel.model.state)) sound.cue(key);
             }
         }
@@ -235,16 +239,19 @@ final class SwingUI {
             JCheckBox large = new JCheckBox("放大游戏文字", panel.large);
             JCheckBox motion = new JCheckBox("场景动效与提示动画", panel.motion);
             JCheckBox music = new JCheckBox("背景音乐", sound.ambient);
+            JCheckBox environment = new JCheckBox("环境音效", sound.surroundings);
             JCheckBox effects = new JCheckBox("操作音效", sound.effects);
             JCheckBox gui = new JCheckBox("自动模式下优先使用图形界面", !preferred.equals("cli"));
-            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, motion, music, effects, gui}, "游戏设置",
+            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, motion, music, environment, effects, gui}, "游戏设置",
                     JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
                 boolean backgroundMusic = music.isSelected();
+                boolean surroundings = environment.isSelected();
                 boolean playEffects = effects.isSelected();
                 boolean animate = motion.isSelected();
                 String size = large.isSelected() ? "large" : "normal";
                 String mode = gui.isSelected() ? "gui" : "cli";
                 background(() -> {
+                    store.setting("surroundings", surroundings ? "on" : "off");
                     store.setting("music", backgroundMusic ? "on" : "off");
                     store.setting("effects", playEffects ? "on" : "off");
                     store.setting("motion", animate ? "on" : "off");
@@ -253,6 +260,8 @@ final class SwingUI {
                 }, value -> {
                     panel.large = value.equals("large");
                     panel.setMotion(animate);
+                    sound.surroundings = surroundings;
+                    sound.enter(panel.model == null ? "" : panel.model.state.room());
                     sound.configure(backgroundMusic, playEffects);
                 });
             }

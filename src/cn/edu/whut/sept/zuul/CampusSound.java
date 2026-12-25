@@ -14,6 +14,12 @@ final class CampusSound implements AutoCloseable {
     /** 音频设备只由一个线程操作。 */
     private final ExecutorService worker = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().daemon().name("campus-audio").factory());
+    /** 房间环境声与音乐使用独立线路。 */
+    private Clip background;
+    /** 最近一次请求播放的房间，快速移动时忽略中间的过时请求。 */
+    private volatile String requested = "";
+    /** 环境声开关。 */
+    boolean surroundings = true;
     /** 已打开的循环音乐。 */
     private Clip music;
     /** 最近播放的短音。 */
@@ -69,6 +75,27 @@ final class CampusSound implements AutoCloseable {
     }
 
     /**
+     * 切换房间前释放上一个循环声，避免叠加。
+     * @param room 当前房间，空串表示静音
+     */
+    void enter(String room) {
+        String next = surroundings ? room : "";
+        if (requested.equals(next)) return;
+        requested = next;
+        worker.execute(() -> {
+            if (!requested.equals(next)) return;
+            if (background != null) {
+                background.close();
+                background = null;
+            }
+            if (!next.isEmpty()) {
+                byte[] data = Soundscape.render(next,RATE);
+                if (requested.equals(next)) background = play(data,true);
+            }
+        });
+    }
+
+    /**
      * 应用用户偏好。
      * @param background 背景音乐
      * @param cues 交互反馈
@@ -107,6 +134,7 @@ final class CampusSound implements AutoCloseable {
     }
 
     @Override public void close() {
+        enter("");
         configure(false,false);
         worker.shutdown();
     }

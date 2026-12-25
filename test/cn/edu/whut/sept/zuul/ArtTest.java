@@ -14,6 +14,18 @@ class ArtTest {
     }
 
     @Test
+    void eachRoomHasItsOwnLoopWithSilentEdges() {
+        var hashes = new java.util.HashSet<Integer>();
+        for (String room : new Campus(n -> 0).locations().keySet()) {
+            byte[] pcm = Soundscape.render(room,22050);
+            assertEquals(352800, pcm.length);
+            assertEquals(0, pcm[0] | pcm[1] | pcm[pcm.length-2] | pcm[pcm.length-1]);
+            assertFalse(java.util.Arrays.equals(pcm,new byte[pcm.length]));
+            assertTrue(hashes.add(java.util.Arrays.hashCode(pcm)),room);
+        }
+    }
+
+    @Test
     void scenesHaveDistinctLandmarks() {
         var scenes = new java.util.HashSet<Integer>();
         for (String id : new Campus(n -> 0).locations().keySet()) {
