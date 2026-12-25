@@ -100,7 +100,7 @@ public final class Game {
                 + "\nTry: look, take camera, items, drop camera or drop all."
                 + "\nUse: eat cookie to raise your limit, use card in the office."
                 + "\nTalk: talk guard at the gate, talk professor in the lab or talk librarian in the library."
-                + "\nCheck: task for your next command, map for routes, status for your load and progress.");
+                + "\nCheck: task for clues, map for routes, status for your load and progress.");
     }
 
     /**

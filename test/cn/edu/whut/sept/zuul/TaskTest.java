@@ -3,7 +3,7 @@ package cn.edu.whut.sept.zuul;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 每一步只按 task 给出的建议输入，避免提示与实际出口脱节。 */
+/** 提示可重复查看，物品位置随实际状态改变。 */
 class TaskTest {
     private final Game game = new Game();
 
@@ -18,17 +18,11 @@ class TaskTest {
     }
 
     @Test
-    void hintsCanGuideAWholeGame() {
-        for (int step = 0; step < 30; step++) {
-            String hint = run("task");
-            assertEquals(hint, run("task"));
-            assertTrue(hint.contains("Next: "), hint);
-            if (run(hint.split("Next: ")[1]).contains("Case closed")) {
-                assertTrue(run("task").contains("Complete"));
-                return;
-            }
-        }
-        fail("No ending after following 30 hints");
+    void hintsAreReadOnly() {
+        var initial = game.snapshot();
+        assertFalse(run("task").contains("Next:"));
+        assertTrue(run("task").contains("lab"));
+        assertEquals(initial, game.snapshot());
     }
 
     @Test

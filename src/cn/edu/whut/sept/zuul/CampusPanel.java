@@ -99,8 +99,7 @@ final class CampusPanel extends JPanel {
      * @param key 控件标识
      */
     void perform(String key) {
-        String line = key.equals("next") ? model.next()
-                : key.startsWith("map:") ? "go " + key.substring(4) : key;
+        String line = key.startsWith("map:") ? "go " + key.substring(4) : key;
         boolean complete = model.state.stage() == Quest.Stage.COMPLETE;
         model.act(line);
         ending = !complete && model.state.stage() == Quest.Stage.COMPLETE;
@@ -216,9 +215,8 @@ final class CampusPanel extends JPanel {
         rect(24, 390, 740, 96, INK, 0);
         text("当前任务", 47, 424, 16, GOLD, false, 118);
         text(model.objective(), 47, 461, 22, PAPER, false, 445);
-        String next = model.next();
-        if (!next.isEmpty()) {
-            button("next", "下一步   " + model.label(next), 501, 410, 241, 56, GOLD);
+        if (s.stage() != Quest.Stage.COMPLETE) {
+            button("task", "任务提示", 501, 410, 241, 56, GOLD);
         } else {
             button("summary", "查看通关记录", 501, 410, 241, 56, GOLD);
         }

@@ -115,7 +115,7 @@ final class SwingUI {
                 JOptionPane.showMessageDialog(frame, new JScrollPane(area), "调查日志 · 最新在前", JOptionPane.PLAIN_MESSAGE);
             }
             case "help" -> JOptionPane.showMessageDialog(frame,
-                    "点黄色按钮可执行当前建议，也能自己选择路线。\n"
+                    "黄色按钮只显示调查线索，路线和物品由你选择。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
                     + "拾取物品后，可在背包中使用门禁卡、U 盘或饼干。\n"
                     + "点击名称查看用途，数字表示重量，点页码翻页。实验室里的相机和三脚架属于支线。\n"

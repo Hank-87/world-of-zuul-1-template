@@ -39,6 +39,9 @@ class PanelTest {
     void mouseOnlyWalkthroughAndContinue() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel panel = panel(new Game());
+            GameSnapshot initial = panel.model.state;
+            click(panel, "task");
+            assertEquals(initial, panel.model.game.snapshot());
             for (String id : ("map:south,talk professor,back,go east,go east,talk librarian,"
                     + "go north,take usb,back,back,back,go south,go east,take card,use card,"
                     + "go east,use usb,back,back,talk professor").split(",")) {
@@ -64,9 +67,9 @@ class PanelTest {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel p = panel(game);
             p.setSize(1200, 780);
-            click(p, "next");
-            click(p, "next");
-            click(p, "next");
+            click(p, "use card");
+            click(p, "go east");
+            click(p, "use usb");
             assertEquals(Quest.Stage.RESTORED, p.model.state.stage());
         });
         store.save(2, game.snapshot());

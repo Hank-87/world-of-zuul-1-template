@@ -103,7 +103,7 @@ final class Quest {
      * 根据现场状态重新计算提示，物品被移走后仍能继续调查。
      * @param player 玩家
      * @param campus 当前地图
-     * @return 任务目标和下一条可执行命令
+     * @return 任务目标和线索
      */
     String hint(Player player, Campus campus) {
         String target;
@@ -125,7 +125,7 @@ final class Quest {
                     action = "take " + item;
                     if (player.remainingCapacity() < campus.room(target).floor().find(item).weight()) {
                         return "Bag full. Make room for " + item + " in " + target
-                                + ".\nNext: " + player.lightenLoad();
+                                + ". Consider: " + player.lightenLoad();
                     }
                 } else {
                     target = locked ? "office" : "server";
@@ -137,7 +137,7 @@ final class Quest {
             }
             default -> throw new IllegalStateException("Unexpected stage: " + stage);
         }
-        return "Goal: " + action + " in " + target + ".\nNext: "
+        return "Goal: " + action + " in " + target + ".\nHint: "
                 + campus.nextStep(player.room(), target, action);
     }
 

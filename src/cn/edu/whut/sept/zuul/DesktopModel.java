@@ -33,17 +33,18 @@ final class DesktopModel {
     DesktopModel(Game game) {
         this.game = game;
         state = game.snapshot();
-        log.add("点击地图上的相邻地点移动，或按下方提示继续调查。");
+        log.add("点击相邻地点移动。遇到困难时查看任务提示。");
     }
 
-    /**
-     * 任务提示和控制台调用同一套寻路逻辑。
-     * @return 下一步命令，完成后为空
-     */
-    String next() {
-        String hint = game.execute(Parser.parse("task")).message();
-        int i = hint.indexOf("Next: ");
-        return i < 0 ? "" : hint.substring(i + 6);
+    /** 只展示线索，不执行任务动作。 */
+    void showHint() {
+        log.addFirst(switch (state.stage()) {
+            case NEW -> "校门南边的实验室还亮着灯，教授可能在那里。";
+            case ACCEPTED -> "穿过阶梯教室，向东就是图书馆。管理员保管备份记录。";
+            case LOCATED -> objective();
+            case RESTORED -> "教授正在实验室等你确认恢复结果。";
+            case COMPLETE -> "调查已结束，剩余成就仍可继续探索。";
+        });
     }
 
     /**
@@ -102,6 +103,10 @@ final class DesktopModel {
      * @param line 按钮对应的命令
      */
     void act(String line) {
+        if (line.equals("task")) {
+            showHint();
+            return;
+        }
         GameSnapshot before = state;
         String action = label(line);
         String message = game.execute(Parser.parse(line)).message();
