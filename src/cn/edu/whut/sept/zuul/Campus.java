@@ -78,7 +78,7 @@ final class Campus {
         reserved.add(new Item("card", "A server room access card.", 1));
         room("office").floor().add(new Item("folder", "An empty project folder.", 2));
         room("library").floor().add(new Item("book", "A thick field guide.", 4));
-        room("archive").floor().add(new Item("usb", "A drive marked OFFLINE BACKUP.", 1));
+        reserved.add(new Item("usb", "A drive marked OFFLINE BACKUP.", 1));
         room("archive").floor().add(new Item("letter", "A note about the backup drive.", 1));
         room("server").floor().add(new Item("cable", "A spare network cable.", 2));
         room("garden").floor().add(new Item("leaf", "A pressed maple leaf.", 1));
@@ -253,6 +253,8 @@ final class Campus {
                 bag.add(item);
             } else if (rooms.containsKey(owner) && !"portal".equals(owner)) {
                 room(owner).floor().add(item);
+            } else if ("cabinet".equals(owner) && id.equals("usb")) {
+                reserved.add(item);
             } else if ("guard".equals(owner) && ("card".equals(id) || "whistle".equals(id))) {
                 reserved.add(item);
             } else if (!("cookie".equals(id) && "consumed".equals(owner))) {
@@ -267,7 +269,7 @@ final class Campus {
      * @param items 快照中的物品位置表
      */
     void recordReserved(Map<String, String> items) {
-        reserved.contents().forEach(item -> items.put(item.id(), "guard"));
+        reserved.contents().forEach(item -> items.put(item.id(), item.id().equals("usb") ? "cabinet" : "guard"));
     }
 
     /**
@@ -293,5 +295,31 @@ final class Campus {
      */
     boolean holds(String id) {
         return reserved.find(id) != null;
+    }
+
+    /**
+     * 以实验中断的时间开启柜门，线索可在看见后随时回查。
+     * @param player 当前玩家
+     * @param code 四位时间
+     * @return 操作反馈
+     */
+    String openCabinet(Player player, String code) {
+        if (player.room() != room("archive")) {
+            return "The cabinet is in the archive.";
+        }
+        if (!holds("usb")) {
+            return "The cabinet is already open.";
+        }
+        if (!player.hasVisited(room("garden")) || !player.hasVisited(room("theater"))) {
+            return "Read both clocks in the garden and theater first.";
+        }
+        if (code == null || !code.matches("[0-9]{4}")) {
+            return "Usage: open HHMM";
+        }
+        if (!code.equals("1842")) {
+            return "Wrong time. Use the 24-hour clock.";
+        }
+        reserved.transfer("usb", player.room().floor());
+        return "Cabinet opened. You can now take usb.";
     }
 }

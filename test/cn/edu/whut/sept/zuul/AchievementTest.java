@@ -45,7 +45,7 @@ class AchievementTest {
     @Test
     void endingIncludesBadgesWithoutRequiringBoth() {
         follow("go west,take cookie,eat cookie,back,go south,talk professor,take tripod,take camera");
-        follow("drop all,back,go west,go south,go south,take whistle,back,back,back,talk guard,go east,go east,talk librarian,go north,take usb,back,back,back");
+        follow("drop all,back,go west,go south,go south,take whistle,back,back,back,talk guard,go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
         follow("go south,go east,use card,go east,use usb,back,back");
         String ending = run("talk professor");
         assertTrue(ending.contains("Photo Partners"));

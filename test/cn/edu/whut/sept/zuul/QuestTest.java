@@ -20,7 +20,7 @@ class QuestTest {
     @Test
     void canFinishWithoutCookieAndContinueOnlyOneCelebration() {
         follow("go west,go south,go south,take whistle,back,back,back,talk guard");
-        follow("go south,talk professor,go north,go east,go east,talk librarian,go north,take usb");
+        follow("go south,talk professor,go north,go east,go east,talk librarian,go north,open 1842,take usb");
         follow("back,back,back,go south,go east,use card,go east");
         assertTrue(run("use usb").contains("Data restored"));
         assertTrue(run("use usb").contains("already restored"));
@@ -35,7 +35,7 @@ class QuestTest {
     @Test
     void collectingEverythingEarlyCannotSkipConversation() {
         follow("go west,go south,go south,take whistle,back,back,back,talk guard");
-        follow("go east,go east,talk librarian,go north,take usb,back,back,back");
+        follow("go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
         follow("go south,go east,use card,go east");
         assertTrue(run("use usb").contains("professor"));
         follow("back,back,talk professor,talk professor,go east,go east");

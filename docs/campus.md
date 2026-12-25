@@ -74,6 +74,7 @@ go east
 go east
 talk librarian
 go north
+open 1842
 take usb
 back
 back

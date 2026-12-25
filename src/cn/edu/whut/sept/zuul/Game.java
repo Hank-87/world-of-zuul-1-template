@@ -56,6 +56,7 @@ public final class Game {
                 c.hasSecondWord() ? "Usage: items" : player.items()));
         commands.register("task", c -> CommandResult.reply(
                 c.hasSecondWord() ? "Usage: task" : quest.hint(player, campus)));
+        commands.register("open", c -> CommandResult.reply(campus.openCabinet(player, c.getSecondWord())));
         commands.register("talk", this::talk);
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
@@ -73,7 +74,13 @@ public final class Game {
      */
     public String locationDescription() {
         Npc npc = Npc.at(campus, player.room());
-        return player.room().getLongDescription() + (npc == null ? "" : "\nTalk: talk " + npc.id);
+        String clue = switch (campus.id(player.room())) {
+            case "garden" -> "\nSprinkler clock: the minute reading froze at seven times six.";
+            case "theater" -> "\nProjector clock: the hour was six in the evening.";
+            case "archive" -> campus.holds("usb") ? "\nCabinet: enter the outage time with open HHMM." : "";
+            default -> "";
+        };
+        return player.room().getLongDescription() + clue + (npc == null ? "" : "\nTalk: talk " + npc.id);
     }
 
     /**
@@ -100,7 +107,7 @@ public final class Game {
                 + "\nTry: look, take camera, items, drop camera or drop all."
                 + "\nUse: eat cookie to raise your limit, use card in the office."
                 + "\nTalk: talk guard at the gate, talk professor in the lab or talk librarian in the library."
-                + "\nCheck: task for clues, map for routes, status for your load and progress.");
+                + "\nArchive: open HHMM with the outage time. Check: task for clues, map for routes, status for your load and progress.");
     }
 
     /**

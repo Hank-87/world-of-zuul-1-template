@@ -42,7 +42,8 @@ final class DesktopModel {
         log.addFirst(switch (state.stage()) {
             case NEW -> "校门南边的实验室还亮着灯，教授可能在那里。";
             case ACCEPTED -> "穿过阶梯教室，向东就是图书馆。管理员保管备份记录。";
-            case LOCATED -> objective();
+            case LOCATED -> state.items().get("usb").equals("cabinet")
+                    ? "教室与花园记下停电时刻，档案柜按 24 小时制输入。" : objective();
             case RESTORED -> "教授正在实验室等你确认恢复结果。";
             case COMPLETE -> "调查已结束，剩余成就仍可继续探索。";
         });
@@ -67,7 +68,8 @@ final class DesktopModel {
         return switch (state.stage()) {
             case NEW -> "前往实验室，询问教授发生了什么";
             case ACCEPTED -> "到图书馆，向管理员核实备份";
-            case LOCATED -> !state.items().get("usb").equals("bag")
+            case LOCATED -> state.items().get("usb").equals("cabinet") ? "找出停电时刻，打开档案室的密码柜"
+                    : !state.items().get("usb").equals("bag")
                     ? "找回备份 U 盘 · " + LABELS.get(state.items().get("usb"))
                     : state.items().get("card").equals("guard") ? "帮校门保安找回铜哨，换取门禁卡"
                     : state.unlocked() ? "到机房使用 U 盘恢复实验数据"
@@ -113,7 +115,9 @@ final class DesktopModel {
         String action = label(line);
         String message = game.execute(Parser.parse(line)).message();
         state = game.snapshot();
-        String feedback = switch (line) {
+        String feedback = switch (line.startsWith("open ") ? "open" : line) {
+            case "open" -> !state.items().get("usb").equals("cabinet") ? "柜门打开了。取走备份 U 盘吧。"
+                    : message.contains("garden") ? "先去花园和阶梯教室，找到两处停电记录。" : "时刻不对，请使用 24 小时制。";
             case "talk guard" -> before.items().get("card").equals("guard")
                     ? state.items().get("card").equals("bag") ? "保安收回了铜哨，把门禁卡交给你。请到办公室刷卡。"
                     : "保安说，铜哨掉在体育馆了。找回来，我就把门禁卡借给你。"
@@ -127,7 +131,7 @@ final class DesktopModel {
             };
             case "talk librarian" -> switch (state.stage()) {
                 case NEW -> "管理员说，先去实验室问问教授需要哪一份数据。";
-                case LOCATED -> "管理员说，U 盘存放在北面的档案室，门禁卡请找校门保安。";
+                case LOCATED -> "管理员说，北面档案室的密码是停电时刻。去教室和花园找记录。";
                 default -> "管理员说，备份派上用场就好。";
             };
             case "use card" -> before.unlocked() ? "机房已经开门。" : state.unlocked()
@@ -142,6 +146,13 @@ final class DesktopModel {
                     : action + "。";
         };
         log.addFirst(feedback);
+        if (!state.room().equals(before.room()) && state.items().get("usb").equals("cabinet")) {
+            if (state.room().equals("theater")) {
+                log.addFirst("投影仪的时钟停了，小时栏还亮着：傍晚六点。");
+            } else if (state.room().equals("garden")) {
+                log.addFirst("喷灌器停电记录：分钟数是七个六相加。");
+            }
+        }
         if (!before.photo() && state.photo()) {
             log.addFirst("获得成就 · 摄影搭档");
         }

@@ -191,6 +191,9 @@ final class SaveStore {
                     throw new SQLException("Empty slot or unsupported version");
                 }
                 if (legacy) {
+                    if ("archive".equals(items.get("usb")) && !r.getString("quest").matches("restored|complete")) {
+                        items.put("usb", "cabinet");
+                    }
                     if ("office".equals(items.get("card")) && !r.getBoolean("unlocked")) {
                         items.put("card", "guard");
                     } else {

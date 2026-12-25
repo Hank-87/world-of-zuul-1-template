@@ -37,6 +37,8 @@ final class CampusPanel extends JPanel {
     private final int[] pages = {0, 0};
     /** 鼠标当前所在按钮。 */
     private String hover = "";
+    /** 密码只在本次输入中保留，不写入存档。 */
+    private String digits = "";
     /** 单次绘制过程使用的图形上下文。 */
     private Graphics2D g;
     /** 深色文字。 */
@@ -121,10 +123,23 @@ final class CampusPanel extends JPanel {
         if (busy || !buttons.containsKey(key)) {
             return;
         }
-        if (key.startsWith("page")) {
+        if (key.startsWith("digit:")) {
+            if (digits.length() < 4) {
+                digits += key.substring(6);
+            }
+            refresh();
+        } else if (key.equals("erase")) {
+            digits = "";
+            refresh();
+        } else if (key.equals("submit")) {
+            String code = digits;
+            digits = "";
+            action.accept("open " + code);
+        } else if (key.startsWith("page")) {
             pages[key.equals("page0") ? 0 : 1]++;
             refresh();
         } else {
+            digits = "";
             Arrays.fill(pages, 0);
             action.accept(key);
         }
@@ -242,6 +257,9 @@ final class CampusPanel extends JPanel {
         Npc npc = Npc.at(model.game.world(), model.game.world().room(s.room()));
         if (npc != null) {
             button("talk " + npc.id, "与" + LABELS.get(npc.id) + "交谈", 564, 325, 182, 47, PAPER);
+        }
+        if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
+            keypad(s);
         }
         map();
         items(false, 359);
@@ -490,5 +508,28 @@ final class CampusPanel extends JPanel {
             }
         }
         p.dispose();
+    }
+
+    /**
+     * 柜门上的四位时间锁。读档后根据到访记录重建已知线索。
+     * @param state 当前进度
+     */
+    private void keypad(GameSnapshot state) {
+        rect(95, 156, 598, 222, INK, 20);
+        text("档案柜  /  停电时刻", 119, 193, 21, GOLD, false, 240);
+        text("24 小时制    " + (digits + "____").substring(0, 4), 375, 193, 22, PAPER, false, 270);
+        text(state.visited().contains("theater") ? "教室 · 傍晚六点" : "教室 · 待调查",
+                121, 227, 17, MINT, false, 245);
+        text(state.visited().contains("garden") ? "花园 · 分钟数是七个六相加" : "花园 · 待调查",
+                377, 227, 17, MINT, false, 280);
+        for (int i = 0; i < 10; i++) {
+            button("digit:" + i, Integer.toString(i), 120 + i * 55, 244, 48, 46, PAPER);
+        }
+        button("erase", "清空", 120, 309, 185, 48, MINT);
+        if (digits.length() == 4) {
+            button("submit", "打开柜门", 320, 309, 342, 48, GOLD);
+        } else {
+            text("输入四位数后可开柜", 490, 342, 17, PAPER, true, 315);
+        }
     }
 }

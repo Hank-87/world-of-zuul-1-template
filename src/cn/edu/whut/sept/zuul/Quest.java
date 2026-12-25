@@ -119,6 +119,11 @@ final class Quest {
             }
             case LOCATED -> {
                 boolean locked = campus.locked(campus.room("server"));
+                if (campus.holds("usb")) {
+                    return "Cabinet: combine the theater hour and garden minutes (24-hour HHMM)."
+                            + (player.hasVisited(campus.room("theater")) ? " Hour: six in the evening." : "")
+                            + (player.hasVisited(campus.room("garden")) ? " Minutes: seven times six." : "");
+                }
                 if (locked && campus.holds("card") && player.carries("usb")) {
                     return player.carries("whistle") ? "Return the whistle to the guard at the gate."
                             : "The guard lost a whistle. Look in " + campus.locate("whistle") + ".";

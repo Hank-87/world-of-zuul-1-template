@@ -28,7 +28,7 @@ class TaskTest {
     @Test
     void findsMovedDriveAndCard() {
         follow("go west,go south,go south,take whistle,back,back,back,talk guard");
-        follow("go south,talk professor,back,go east,go east,talk librarian,go north,take usb");
+        follow("go south,talk professor,back,go east,go east,talk librarian,go north,open 1842,take usb");
         follow("back,back,drop usb,back");
         assertTrue(run("task").contains("theater"));
         assertTrue(run("task").endsWith("go east"));
@@ -39,8 +39,9 @@ class TaskTest {
 
     @Test
     void hintAvoidsEndlessPickupAttemptsAtFullCapacity() {
+        follow("go west,go south,back,back");
         follow("go south,talk professor,take camera,back,go east,go east,talk librarian");
-        follow("take book,go north");
+        follow("take book,go north,open 1842");
         assertTrue(run("task").endsWith("drop camera"));
         run("drop camera");
         assertTrue(run("task").endsWith("take usb"));
@@ -50,7 +51,7 @@ class TaskTest {
     void ignoresUnneededCardAfterUnlock() {
         follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go south,talk professor,go east,use card,drop card");
-        follow("back,back,go east,go east,talk librarian,go north,take usb");
+        follow("back,back,go east,go east,talk librarian,go north,open 1842,take usb");
         assertTrue(run("task").contains("server"));
         assertEquals("Usage: task", run("task now"));
     }
