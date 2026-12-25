@@ -1,93 +1,69 @@
-# 校园探险 · 详细设计
+# 校园探险的实现结构
 
-对应[玩法与验收路径](campus.md)。以下保留早期目标结构。v0.4.0 的实际实现与验证结果见 [实践报告](../REPORT.md) 第 6 节。
+[游戏操作和验收路线](campus.md) · [原版类图与实践报告](../REPORT.md) · [最初设计稿](https://github.com/Hank-87/world-of-zuul-1-template/blob/v0.1.1/docs/design.md)
 
-## 两种界面怎样执行同一条命令
+## 两种界面如何共用一局游戏
 
 ```mermaid
 classDiagram
-    ConsoleUI --> Parser
-    Parser ..> Command
+    Main ..> Game
+    Main ..> SwingUI
+    Game ..> ConsoleUI : play
     ConsoleUI --> Game
-    SwingUI --> Game
-    SwingUI ..> Command
+    ConsoleUI ..> Parser
+    SwingUI --> CampusPanel
+    CampusPanel --> DesktopModel
+    CampusPanel ..> RepairBoard
+    CampusPanel --> Student
+    DesktopModel --> Game
+    DesktopModel ..> Parser
+    Parser ..> Command
     Game --> CommandRegistry
     CommandRegistry --> CommandHandler
-    Game --> GameState
-    Game ..> GameSnapshot
-    Game --> SaveRepository
-    SaveRepository <|.. SqliteSaveRepository
-    GameState --> Player
-    GameState --> Quest
-    GameState --> Room
+    CommandHandler ..> CommandResult
+    Game --> Player
+    Game --> Campus
+    Game --> Quest
+    Campus --> "12" Room
     Player --> Room : current
-    Player --> Item : inventory
-    Room --> Item : floor
-    class Game {
-        +execute(Command command) CommandResult
-        +snapshot() GameSnapshot
-    }
-    class CommandHandler {
-        <<interface>>
-        +handle(Command command) CommandResult
-    }
-    class SaveRepository {
-        <<interface>>
-        +save(int slot, GameSnapshot state) void
-        +load(int slot) GameSnapshot
-    }
+    Room --> Inventory : floor
+    Player --> Inventory : bag
+    Inventory --> "*" Item
+    Game ..> GameSnapshot
+    ConsoleUI --> SaveStore
+    SwingUI --> SaveStore
+    SaveStore ..> GameSnapshot
 ```
 
-控制台把文本解析为命令。图形界面把选中物品和按钮动作组合为相同的命令。例如在办公室选中门禁卡并点击使用，相当于输入 `use card`。两端都调用 `Game.execute`，由处理器校验位置和物品。返回结果包含反馈、是否退出和是否需要确认。界面从只读快照刷新，不能直接改动背包或开门。
+原设计计划让游戏依赖存档接口。实现时将存取放在会话层，图形和命令行界面都能在覆盖前询问玩家。游戏逻辑无需等待数据库或弹窗。
 
-- 玩家保存姓名、当前位置、历史栈、负重上限和背包。先检查所有权及总重，再转移物品。总重从物品集合计算。
-- 任务按未开始、已接受、已定位、已恢复、已完成单向推进。门锁单独记录。摄影成就一经取得便保留，探索成就由到访集合推导。
-- 传送由移动处理器一次完成。落点和饼干位置通过可替换的随机源选择，测试逐个指定候选位置。读档不触发进入房间事件。
+以办公室刷卡为例，命令行解析 `use card`，图形界面把点击操作转换为同一条命令。`Game.execute` 通过 `CommandRegistry` 查到处理器，随后由 `Campus` 检查位置和门禁卡。命令行显示结果文本，图形界面读取更新后的快照并改变门禁灯颜色。
 
-## Swing 操作草图
+## 哪些状态需要保留
 
-```text
-┌ 校园探险 ─────────────────────────────────────────────┐
-│ 当前任务  进入机房恢复数据          存档  读档  设置  │
-├───────────────┬───────────────────────┬──────────────┤
-│ 校园地图      │ 计算机管理办公室      │ 玩家  2 / 10 │
-│ 高亮当前位置  │ 东侧机房门已锁        │ 门禁卡     1 │
-│ 已探索 6 / 12 │ 地面物品  文件夹 2    │ U 盘       1 │
-│ 方向与返回    │ 拾取  对话  查看      │ 使用  丢弃   │
-├───────────────┴───────────────────────┴──────────────┤
-│ 日志  你拿到了门禁卡。                               │
-└───────────────────────────────────────────────────────┘
-```
+| 数据 | 负责维护 | 恢复方式 |
+|---|---|---|
+| 所在房间、返回路线、到访集合 | Player | 按保存顺序重建历史栈。传送入口只记到访，返回时回到体育馆 |
+| 物品、门锁与设施 | Campus、Room、Inventory | 每件物品只有一个归属。已安装的网线和保险丝不再出现在背包 |
+| 调查阶段 | Quest | 接受、定位、恢复和确认依次推进。提前开门不会跳过对话 |
+| 摄影、探索、归还铜哨、维修成就 | Player、GameSnapshot | 保存摄影标记，其余三项由到访和物品归属推导 |
+| 走路动画、输入中的密码、临时接线 | CampusPanel、Student、RepairBoard | 不保存。角色抵达后才提交操作，接线自检成功后才扣除材料 |
 
-1. 开始页可输入姓名、新建游戏或选择存档。空槽禁用读取。设置页提供字体大小和首选界面。
-2. 主窗口使用布局管理器与可滚动列表。方向键及按钮控制移动，物品列表支持使用、食用、单件或全部丢弃。任务、状态、地图和帮助可以独立展开。颜色之外同时使用文本表示锁门及当前位置。
-3. 执行存取时暂时禁用改变状态的操作。数据库访问放在后台线程，界面更新回到 Swing 事件分派线程。失败后恢复按钮，保留当前进度并显示原因。
-4. 通关页展示已到访地点数、已获成就以及继续探索和退出选项。关闭窗口与 quit 共用未保存确认逻辑。
+图形版通过统一的画面坐标定位按钮和鼠标。移动和维修等待完成时，普通操作暂时停用。存档通过 SwingWorker 在后台读写，成功后再替换当前会话。
 
-## SQLite 存档格式
+## SQLite 存档
 
-[建表草案](save-schema.sql)以槽号区分三份进度。玩家与任务均与槽一一对应，直接存入主表。物品位置以一张表表示，避免同一件物品同时出现在背包和地面。
+[建表脚本](save-schema.sql)随程序打包。每个连接启用外键。写入同一槽的进度、物品、历史与到访记录使用一个事务，失败就回滚。加载先构造快照并校验物品归属、容量和任务状态，校验失败时保留原会话。
 
-| 表 | 写入与恢复规则 |
+| 表 | 内容 |
 |---|---|
-| save_slots | 记录版本、时间、姓名、位置、上限、任务阶段、解锁和摄影成就 |
-| item_locations | 每槽 15 行，holder 为房间 ID、bag 或 consumed。仅饼干可消耗 |
-| history | step 从 0 连续递增，按升序压栈，最大值对应下一次 back |
-| visited | 房间 ID 去重，包含传送入口和落点 |
-| settings | 全局偏好独立于存档，删槽不影响设置 |
+| save_slots | 三个槽位的时间、姓名、房间、容量、任务、门锁与摄影标记 |
+| item_locations | 每槽 18 件物品，包含已吃掉的饼干、保管中的道具和已安装的零件 |
+| history | 按位置连续编号的返回路线 |
+| visited | 已访问房间，供地图和成就共用 |
+| campaign | 区分 15 件物品的早期存档与扩充后的进度。读取旧槽时补齐物品，另存后才写入新格式 |
+| settings | 独立保存字号、首选界面、动效与声音偏好 |
 
-使用 JDBC 参数化查询，每个连接开启外键。覆盖前先确认，在同一事务中删除目标槽、写入新快照并核对记录，全部成功后提交。失败时回滚。数据库和日志文件放在本机应用数据目录，排除在版本控制之外。
+## 复测
 
-加载时先读入临时对象。检查版本、已知房间和物品、唯一归属、重量上限、历史连续性及当前位置已到访。饼干消耗状态必须与 12 的上限一致。遇到损坏、空槽或未知版本，保留当前局并给出提示。校验通过后整体替换，禁止再次发放物品或播放通关事件。
-
-## 设计期验证与实现后的验收
-
-12 月 23 日按地图表模拟主线，12 个地点均可达，21 条方向出口包含原始 8 条。按主线走到办公室、解锁机房、恢复数据并回到实验室，路线成立。
-
-使用 SQLite 3.51.0 内存库执行建表草案。写入三个槽并按序恢复历史。第四槽、重复物品、孤立到访记录、消耗 U 盘及把传送入口压栈均被拒绝。覆盖槽 1 时故意插入负数步号，回滚后原有两条历史仍在。删除该槽后，其余两槽及偏好设置仍在。
-
-后续需在 Java 中另做以下验证。
-
-- JUnit 按命令、移动、物品、剧情、存档和界面适配分组，优先覆盖失败路径，目标至少 40 个有效用例。持续集成在 JDK 21 下运行构建和无窗口测试。
-- 用命令行在机房门前存档，关闭程序后以 Swing 读取，比较位置、历史、物品、任务及上限。用鼠标完成恢复，换槽保存，回到命令行读取并交付。
-- 手动检查窗口缩放、键盘操作、取消覆盖、数据库写入失败和通关后继续探索。记录结果后再勾选验收项。
+在仓库根目录运行 `./scripts/verify.ps1`。重点检查 [命令分派](../test/cn/edu/whut/sept/zuul/CommandRegistryTest.java)、[存档回滚](../test/cn/edu/whut/sept/zuul/SaveStoreTest.java)、[接线板](../test/cn/edu/whut/sept/zuul/RepairBoardTest.java) 和 [跨界面操作](../test/cn/edu/whut/sept/zuul/PanelTest.java)。

@@ -1,3 +1,32 @@
+# 校园探险 · 消失的实验数据
+
+实验演示前一晚，教授丢失了整晚的读数。从校门出发，问清实验室里发生了什么，找到备份并修复服务器。
+
+[实践报告与原版 UML](REPORT.md) · [游戏操作](docs/campus.md) · [当前类图和存档设计](docs/design.md) · [自动化检查](https://github.com/Hank-87/world-of-zuul-1-template/actions/workflows/verify.yml)
+
+![从校门开始调查](docs/images/gate8.png)
+
+## 从源码运行
+
+使用 Windows、PowerShell 7 和 JDK 21，设置好 `JAVA_HOME`。首次构建需要联网下载 SQLite JDBC 驱动，首次运行测试还会下载 JUnit。脚本会核对文件校验值。
+
+```powershell
+$folder = ./scripts/package.ps1
+& "$folder/Campus.exe"
+```
+
+同一目录下的 `Console.exe` 启动英文命令行版。图形版点击地图上的浅绿色出口移动，点击人物交谈。命令行输入 `help` 查看命令，`task` 查看线索。退出前请手动存档，两种界面共享三个槽位。
+
+## 运行回归检查
+
+```powershell
+./scripts/verify.ps1
+```
+
+检查包含私有成员的 Javadoc、严格编译、JUnit、原版控制台交互和主线通关。测试输出位于 `out` 目录。[GitHub 工作流](.github/workflows/verify.yml)还会打包 Windows 应用并在临时目录验证保存和读取。
+
+---
+
 # 软件工程实训任务一：代码规范与标注
 
 ## 任务目的
