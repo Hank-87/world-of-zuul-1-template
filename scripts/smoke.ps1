@@ -20,7 +20,9 @@ $cases = @(
     @{ Command = 'quit now'; Expected = 'Quit what\?' }
     @{ Command = 'quit'; Expected = 'Good bye\.' }
 )
-$lines = $cases.Command | & $java -cp $classes cn.edu.whut.sept.zuul.Main
+$driver = & "$PSScriptRoot/sqlite.ps1"
+Copy-Item "$root/docs/save-schema.sql" $classes
+$lines = $cases.Command | & $java -cp "$classes$([IO.Path]::PathSeparator)$driver" cn.edu.whut.sept.zuul.Main
 if ($LASTEXITCODE -ne 0) { throw 'Game exited abnormally.' }
 $parts = ($lines -join "`n") -split '(?m)^> '
 if ($parts.Count -ne ($cases.Count + 1)) { throw 'Unexpected prompt count.' }

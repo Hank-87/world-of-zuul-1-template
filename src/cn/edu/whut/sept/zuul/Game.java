@@ -95,6 +95,7 @@ public final class Game {
             return CommandResult.reply("Usage: help");
         }
         return CommandResult.reply("Your command words are:\n" + commands.names()
+                + "\nSave or resume: save 1 or load 1 (slots 1-3)."
                 + "\nMove: go north, go east, go south, go west. Type back to retrace a step."
                 + "\nTry: look, take camera, items, drop camera or drop all."
                 + "\nUse: eat cookie to raise your limit, use card in the office."
