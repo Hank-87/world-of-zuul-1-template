@@ -1,0 +1,145 @@
+package cn.edu.whut.sept.zuul;
+
+import java.util.List;
+import java.util.Map;
+import static java.util.Map.entry;
+
+/** 桌面端的中文文本与界面查询。移动和物品操作都交由 Game 执行。 */
+final class DesktopModel {
+    /** 地图和命令共用的中文名称。 */
+    static final Map<String, String> LABELS = Map.ofEntries(
+            entry("outside", "校门"), entry("lab", "实验室"), entry("pub", "酒吧"),
+            entry("theater", "阶梯教室"), entry("library", "图书馆"), entry("archive", "档案室"),
+            entry("server", "机房"), entry("office", "办公室"), entry("garden", "花园"),
+            entry("dorm", "宿舍"), entry("gym", "体育馆"), entry("portal", "异常实验室"),
+            entry("north", "北"), entry("east", "东"), entry("south", "南"), entry("west", "西"),
+            entry("card", "门禁卡"), entry("usb", "备份 U 盘"), entry("book", "图鉴"),
+            entry("tripod", "三脚架"), entry("camera", "相机"), entry("cookie", "魔法饼干"),
+            entry("leaf", "枫叶"), entry("lamp", "台灯"), entry("pen", "钢笔"), entry("ball", "篮球"),
+            entry("chalk", "粉笔"), entry("folder", "文件夹"), entry("letter", "便条"),
+            entry("mug", "马克杯"), entry("cable", "网线"), entry("professor", "教授"),
+            entry("librarian", "管理员"), entry("guard", "保安"), entry("all", "全部物品"));
+    /** 当前会话。 */
+    final Game game;
+    /** 上一次绘制所用的快照。 */
+    GameSnapshot state;
+    /** 最新反馈排在最前。 */
+    final List<String> log = new java.util.ArrayList<>();
+
+    /**
+     * 绑定新游戏或已验证的存档。
+     * @param game 当前会话
+     */
+    DesktopModel(Game game) {
+        this.game = game;
+        state = game.snapshot();
+        log.add("点击地图上的相邻地点移动，或按下方提示继续调查。");
+    }
+
+    /**
+     * 任务提示和控制台调用同一套寻路逻辑。
+     * @return 下一步命令，完成后为空
+     */
+    String next() {
+        String hint = game.execute(Parser.parse("task")).message();
+        int i = hint.indexOf("Next: ");
+        return i < 0 ? "" : hint.substring(i + 6);
+    }
+
+    /**
+     * 查询出口。
+     * @param from 地点
+     * @param direction 方向
+     * @return 相邻房间标识，无路时返回空串
+     */
+    String exit(String from, String direction) {
+        Room destination = game.world().room(from).getExit(direction);
+        return destination == null ? "" : game.world().id(destination);
+    }
+
+    /**
+     * 当前任务的中文概述。
+     * @return 任务文字
+     */
+    String objective() {
+        return switch (state.stage()) {
+            case NEW -> "前往实验室，询问教授发生了什么";
+            case ACCEPTED -> "到图书馆，向管理员核实备份";
+            case LOCATED -> !state.items().get("usb").equals("bag")
+                    ? "找回备份 U 盘 · " + LABELS.get(state.items().get("usb"))
+                    : state.unlocked() ? "到机房使用 U 盘恢复实验数据"
+                    : "用门禁卡开启机房 · " + (state.items().get("card").equals("bag")
+                    ? "办公室" : LABELS.get(state.items().get("card")) + "取卡");
+            case RESTORED -> "回实验室向教授确认结果";
+            case COMPLETE -> "实验数据已恢复，继续自由探索";
+        };
+    }
+
+    /**
+     * 把可执行命令转换为中文按钮文字。
+     * @param line 命令
+     * @return 动作名称
+     */
+    String label(String line) {
+        if (line.isEmpty()) {
+            return "已完成";
+        }
+        Command c = Parser.parse(line);
+        String id = c.getSecondWord();
+        return switch (c.getCommandWord()) {
+            case "go" -> "向" + LABELS.get(id) + " · " + LABELS.get(exit(state.room(), id));
+            case "talk" -> "与" + LABELS.get(id) + "交谈";
+            case "take" -> "拾取" + LABELS.get(id);
+            case "drop" -> "放下" + LABELS.get(id);
+            case "use" -> "使用" + LABELS.get(id);
+            case "eat" -> "吃掉饼干";
+            default -> "原路返回";
+        };
+    }
+
+    /**
+     * 确认通过共享引擎执行后才更新显示。
+     * @param line 按钮对应的命令
+     */
+    void act(String line) {
+        GameSnapshot before = state;
+        String action = label(line);
+        String message = game.execute(Parser.parse(line)).message();
+        state = game.snapshot();
+        String feedback = switch (line) {
+            case "talk guard" -> "保安说，往南是实验室，向东穿过教室就到图书馆。";
+            case "talk professor" -> switch (before.stage()) {
+                case NEW -> "教授说，昨晚的读数全没了！快去图书馆问问离线备份。";
+                case ACCEPTED -> "教授问，图书管理员找到昨晚的备份了吗？";
+                case LOCATED -> "教授说，请在机房恢复备份，完成后回来找我。";
+                case RESTORED -> "教授说，曲线回来了！最后一个读数也在。谢谢你！";
+                case COMPLETE -> "教授说，演示很顺利，辛苦了。";
+            };
+            case "talk librarian" -> switch (state.stage()) {
+                case NEW -> "管理员说，先去实验室问问教授需要哪一份数据。";
+                case LOCATED -> "管理员说，U 盘存放在北面的档案室，办公室有机房门禁卡。";
+                default -> "管理员说，备份派上用场就好。";
+            };
+            case "use card" -> before.unlocked() ? "机房已经开门。" : state.unlocked()
+                    ? "门禁已开启，向东可进入机房。" : "请到办公室的读卡器旁刷卡。";
+            case "use usb" -> state.stage() == Quest.Stage.COMPLETE || before.stage() == Quest.Stage.RESTORED
+                    ? "数据已经恢复。" : state.stage() == Quest.Stage.RESTORED
+                    ? "备份恢复成功，回实验室找教授。" : objective();
+            case "eat cookie" -> "吃下魔法饼干，负重上限提高到 12。";
+            default -> message.contains("Too heavy") ? "超出负重上限，请先放下一件物品。"
+                    : message.contains("is locked") ? "机房已锁，请在办公室使用门禁卡。"
+                    : message.contains("teleports") ? "异常实验室将你传送到了" + LABELS.get(state.room()) + "。"
+                    : action + "。";
+        };
+        log.addFirst(feedback);
+        if (!before.photo() && state.photo()) {
+            log.addFirst("获得成就 · 摄影搭档");
+        }
+        if (before.visited().size() < 12 && state.visited().size() == 12) {
+            log.addFirst("获得成就 · 校园向导");
+        }
+        if (log.size() > 100) {
+            log.subList(100, log.size()).clear();
+        }
+    }
+}

@@ -207,4 +207,21 @@ public final class Game {
         copy.quest.resume(saved.stage());
         return copy;
     }
+
+    /**
+     * 查询本局地图，供桌面端绘制实际出口。
+     * @return 当前校园
+     */
+    Campus world() {
+        return campus;
+    }
+
+    /**
+     * 获取可见物品。
+     * @param bag 是否查看背包
+     * @return 只读清单
+     */
+    java.util.List<Item> visibleItems(boolean bag) {
+        return bag ? player.contents() : player.room().floor().contents();
+    }
 }

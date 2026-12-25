@@ -236,4 +236,12 @@ final class Player {
             throw new IllegalArgumentException("Invalid inventory");
         }
     }
+
+    /**
+     * 查看随身物品。
+     * @return 不可修改的清单
+     */
+    java.util.List<Item> contents() {
+        return bag.contents();
+    }
 }
