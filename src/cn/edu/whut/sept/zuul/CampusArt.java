@@ -7,7 +7,7 @@ import java.util.Random;
 /** 在低分辨率画布上绘制校园，窗口缩放时保留像素边缘。 */
 final class CampusArt {
     /** 统一的场景画幅。 */
-    private final BufferedImage image = new BufferedImage(400, 160, BufferedImage.TYPE_INT_RGB);
+    private final BufferedImage image = new BufferedImage(400, 256, BufferedImage.TYPE_INT_RGB);
     /** 单幅图的绘图环境。 */
     private final Graphics2D g = image.createGraphics();
     /** 固定种子使树叶与云彩在重绘时保持不变。 */
@@ -18,11 +18,18 @@ final class CampusArt {
      * @param room 房间标识
      */
     CampusArt(String room) {
+        g.translate(0, 48);
         sky();
-        switch (room) {
-            case "outside", "garden" -> courtyard(room.equals("outside"));
-            default -> interior(room);
+        if (room.equals("outside") || room.equals("garden")) {
+            courtyard(room.equals("outside"));
+            grounds(room.equals("outside"));
+        } else {
+            interior(room);
+            furnish(room);
         }
+        g.translate(0, -48);
+        g.setPaint(new GradientPaint(0, 184, new Color(17, 19, 43, 0), 0, 256, new Color(17, 19, 43, 150)));
+        g.fillRect(0, 184, 400, 72);
         g.dispose();
     }
 
@@ -63,12 +70,12 @@ final class CampusArt {
 
     /** 晚霞、云带和远处楼群。 */
     private void sky() {
-        g.setPaint(new GradientPaint(0, 0, new Color(0x6889bd), 0, 93, new Color(0xffc7a2)));
-        g.fillRect(0, 0, 400, 160);
+        g.setPaint(new GradientPaint(0, -48, new Color(0x484279), 0, 93, new Color(0xffc7a2)));
+        g.fillRect(0, -48, 400, 256);
         g.setColor(new Color(0xffefb8));
         g.fillOval(265, 26, 34, 34);
         for (int i = 0; i < 17; i++) {
-            int x = random.nextInt(410) - 30, y = 9 + random.nextInt(57);
+            int x = random.nextInt(410) - 30, y = -29 + random.nextInt(95);
             for (int j = 0; j < 5; j++) {
                 box(x + random.nextInt(22), y - j * 2, 36 - j * 6, 2, 0xffc9ba);
             }
@@ -192,7 +199,7 @@ final class CampusArt {
     private void interior(String room) {
         boolean server = room.equals("server") || room.equals("portal");
         int wall = server ? 0x183048 : room.equals("pub") ? 0x883e43 : 0x416470;
-        box(0, 0, 400, 12, 0x242b43);
+        box(0, -48, 400, 60, 0x242b43);
         for (int x = 0; x <= 360; x += 90) {
             box(x, 12, 36, 100, wall);
             box(x + 36, 12, 4, 90, 0x282e45);
@@ -201,11 +208,11 @@ final class CampusArt {
         }
         box(0, 48, 400, 3, 0x393449);
         box(0, 88, 400, 25, wall);
-        box(0, 110, 400, 50, 0xb57860);
+        box(0, 110, 400, 98, 0xb57860);
         for (int x = -300; x < 700; x += 40) {
-            shape(0x85525a, 200 + (x - 200) / 3, 110, x, 160, x + 3, 160);
+            shape(0x85525a, 200 + (x - 200) / 3, 110, x, 208, x + 3, 208);
         }
-        for (int y : new int[]{111, 116, 125, 139, 158}) {
+        for (int y : new int[]{111, 116, 125, 139, 158, 183}) {
             box(0, y, 400, 1, 0x804d4b);
         }
         for (int x : new int[]{60, 195, 330}) {
@@ -214,7 +221,7 @@ final class CampusArt {
             box(x - 11, 21, 24, 2, 0xfff9d1);
         }
         if (server) {
-            box(0, 0, 400, 160, 0x182439);
+            box(0, -48, 400, 256, 0x182439);
             for (int x = 0; x < 400; x += 58) {
                 box(x, 8, 54, 140, 0x304965);
                 for (int y = 15; y < 144; y += 11) {
@@ -231,10 +238,6 @@ final class CampusArt {
             box(181, 64, 38, 4, 0xea562f);
             g.setColor(Color.WHITE);
             g.drawOval(94, 122, 212, 30);
-            g.setColor(new Color(0xee7733));
-            g.fillOval(98, 102, 30, 30);
-            box(112, 103, 2, 28, 0x522f38);
-            box(99, 116, 28, 2, 0x522f38);
             return;
         }
         if (room.equals("theater")) {
@@ -251,7 +254,7 @@ final class CampusArt {
             }
             return;
         }
-        if (room.equals("library") || room.equals("archive") || room.equals("pub")) {
+        if (room.equals("library") || room.equals("archive")) {
             boolean archive = room.equals("archive");
             int[] colors = {0xd15d50, 0x417575, 0xeab06d, 0x706291, 0x9ca86e};
             for (int x : new int[]{0, 82, 240, 322}) {
@@ -272,7 +275,7 @@ final class CampusArt {
             box(51, 81, 114, 50, 0x388685);
             box(55, 87, 110, 4, 0x82c9ae);
         }
-        box(23, 126, 356, 34, 0x493246);
+        box(23, 126, 356, 82, 0x493246);
         for (int x = 33; x < 368; x += 68) {
             box(x, 132, 61, 26, 0x684052);
             box(x + 24, 136, 14, 3, 0xd89562);
@@ -299,5 +302,177 @@ final class CampusArt {
         box(286, 87, 4, 30, 0x383448);
         box(275, 82, 26, 10, 0xee8754);
         box(277, 92, 22, 2, 0xffed9b);
+    }
+
+    /**
+     * 为灯光绘制半透明的光晕。
+     * @param x 光心横坐标
+     * @param y 光心纵坐标
+     * @param radius 半径
+     * @param rgb 光色
+     */
+    private void glow(int x, int y, int radius, int rgb) {
+        g.setPaint(new RadialGradientPaint(x, y, radius, new float[]{0, 1},
+                new Color[]{new Color(rgb | 0x99000000, true), new Color(rgb, true)}));
+        g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+
+    /**
+     * 校门的岗亭和花园的水池共用近景石板路。
+     * @param gate 是否在校门
+     */
+    private void grounds(boolean gate) {
+        for (int y = 160; y < 208; y += 12) {
+            for (int x = -(y % 24) * 2; x < 400; x += 48) {
+                box(x, y, 47, 11, random.nextBoolean() ? 0xae7770 : 0xbb8171);
+                box(x, y, 47, 1, 0xf5b48c);
+            }
+        }
+        for (int i = 0; i < 145; i++) {
+            int x = random.nextInt(400), y = 155 + random.nextInt(53);
+            box(x, y, 2 + random.nextInt(5), 1, i % 3 == 0 ? 0xffcb69 : 0x804153);
+        }
+        if (gate) {
+            box(302, 73, 76, 88, 0x33324d);
+            box(305, 76, 70, 46, 0x8c5150);
+            for (int x = 309; x < 373; x += 21) {
+                box(x, 79, 17, 39, 0xffb965);
+                box(x, 79, 17, 7, 0xd6774c);
+                box(x, 96, 17, 2, 0x573950);
+            }
+            box(297, 66, 86, 10, 0x232b45);
+            box(295, 66, 90, 2, 0xf6ae60);
+            for (int y = 126; y < 160; y += 6) box(305, y, 70, 4, 0x754351);
+            glow(338, 101, 58, 0xffb24a);
+            for (int x : new int[]{130, 270}) glow(x, 70, 33, 0xffbd53);
+        } else {
+            for (int x : new int[]{60, 332}) tree(x, 54, 76, true);
+            for (int i = 0; i < 4; i++) {
+                g.setColor(new Color(new int[]{0x31364b, 0xe9bb8d, 0x347581, 0x74c6ad}[i]));
+                g.fillOval(124 + i * 5, 136 - i * 2, 152 - i * 10, 40 - i * 3);
+            }
+            for (int i = 0; i < 34; i++) box(149 + random.nextInt(94), 138 + random.nextInt(14), 6, 1, 0xffecb4);
+            box(193, 108, 14, 37, 0xeabe8f);
+            box(177, 105, 46, 7, 0x905c66);
+            for (int i = -24; i <= 24; i++) box(200 + i, 63 + i * i / 13, 2, 3, 0xb9fffa);
+            glow(200, 103, 43, 0x9af6f0);
+        }
+        glow(282, 43, 80, 0xffb867);
+    }
+
+    /**
+     * 为每个室内地点绘制独有的设备和照明。
+     * @param room 地点标识
+     */
+    private void furnish(String room) {
+        for (int y = -46; y < 0; y += 8) box(0, y, 400, 2, 0x343650);
+        for (int x : new int[]{60, 195, 330}) {
+            box(x, -48, 2, 65, 0x151f36);
+            if (!room.equals("server") && !room.equals("portal")) {
+                shape(0x21263b, x-19, 17, x-6, 6, x+7, 6, x+19, 17);
+                glow(x, 21, 48, 0xffb054);
+            }
+        }
+        switch (room) {
+            case "portal" -> {
+                box(0, -48, 400, 256, 0x171731);
+                for (int r = 95; r > 4; r -= 4) {
+                    g.setColor(new Color(102 + r, 65, 227));
+                    g.drawArc(200-r, 80-r, 2*r, 2*r, r*7, 268);
+                }
+                for (int i = 0; i < 170; i++) box(random.nextInt(400), random.nextInt(256)-48, 2, 2, 0xb798ff);
+                glow(200, 80, 92, 0xf3bbff);
+            }
+            case "server" -> {
+                for (int x = 4; x < 400; x += 58) {
+                    box(x, -11, 44, 12, 0x3a536a);
+                    box(x+4, -6, 22, 1, 0xa5ffff);
+                    glow(x+41, 65, 47, 0x3e96bf);
+                }
+                glow(220, 78, 68, 0x44cde9);
+            }
+            case "office" -> {
+                box(27, 24, 112, 78, 0x603b43);
+                box(31, 28, 104, 70, 0xc48759);
+                for (int x = 37; x < 116; x += 33) {
+                    box(x, 37, 26, 40, 0xfbe3b0);
+                    for (int i = 44; i < 70; i += 5) box(x+3, i, 17, 1, 0xb79070);
+                    box(x+10, 35, 4, 4, 0xb6344d);
+                }
+                box(307, 27, 61, 90, 0x24344a);
+                box(312, 32, 51, 85, 0x507189);
+                box(320, 42, 35, 17, 0x253447);
+                box(318, 80, 11, 3, 0xeac489);
+            }
+            case "archive" -> {
+                box(163, 10, 74, 107, 0x242539);
+                for (int y = 14; y < 117; y += 25) {
+                    box(166, y, 68, 22, 0x637077);
+                    box(187, y+5, 26, 6, 0xf8dea1);
+                    box(191, y+14, 18, 3, 0x303648);
+                }
+                glow(199, 60, 55, 0xe89e59);
+            }
+            case "dorm" -> {
+                for (int y : new int[]{48, 98}) {
+                    box(0, y, 144, 19, 0x47a19b);
+                    box(3, y-4, 39, 17, 0xffdfaf);
+                    box(0, y+14, 144, 6, 0x482e44);
+                    for (int x = 45; x < 144; x += 7) box(x, y, 2, 14, 0x75d7bd);
+                }
+                for (int x : new int[]{6, 118, 140}) box(x, 31, 4, 94, 0x643d45);
+                for (int y = 48; y < 124; y += 11) box(118, y, 24, 2, 0xf1b279);
+            }
+            case "pub" -> {
+                for (int y : new int[]{60, 107}) {
+                    for (int x = 12; x < 400; x += 19) {
+                        int color = new int[]{0x8eb478, 0xdf7846, 0x469a95}[random.nextInt(3)];
+                        box(x+3, y-31, 5, 14, color);
+                        box(x, y-21, 11, 21, color);
+                        box(x+1, y-16, 9, 10, 0xffdc96);
+                    }
+                    box(0, y, 400, 5, 0x492e44);
+                }
+                for (int x = 55; x < 400; x += 98) {
+                    box(x, 162, 8, 46, 0x221f36);
+                    box(x-20, 153, 48, 11, 0xb5454d);
+                    box(x-20, 153, 48, 2, 0xf4a45f);
+                }
+            }
+            case "gym" -> {
+                for (int x = 182; x < 220; x += 6) {
+                    g.setColor(new Color(0xffe9b6));
+                    g.drawLine(x, 68, 200+(x-200)/2, 88);
+                }
+                for (int x : new int[]{47, 303}) {
+                    box(x, 29, 48, 62, 0xb83942);
+                    shape(0xb83942, x,91,x+48,91,x+24,108);
+                    shape(0xffbd59,x+24,40,x+40,65,x+24,83,x+8,65);
+                }
+            }
+            case "theater" -> {
+                for (int y = 160; y < 208; y += 24) {
+                    for (int x = 0; x < 400; x += 55) {
+                        box(x, y, 51, 23, 0x45283b);
+                        box(x, y, 51, 3, 0xa75852);
+                    }
+                }
+                box(174, -19, 52, 18, 0xa6b7ba);
+                box(193, -15, 14, 12, 0x162039);
+                glow(200, -9, 35, 0xecffff);
+            }
+            case "library" -> {
+                for (int x : new int[]{138, 158}) box(x, 19, 3, 100, 0xd48b52);
+                for (int y = 24; y < 118; y += 12) box(138, y, 22, 3, 0xe6ac68);
+                glow(200, 57, 50, 0xffb565);
+            }
+            case "lab" -> {
+                for (int x : new int[]{92, 196, 300}) {
+                    glow(x, 76, 49, 0x63d9e2);
+                    for (int i = 0; i < 8; i++) box(x-34+i*9, 126, 7, 2, 0xc1ccbb);
+                }
+            }
+            default -> throw new IllegalArgumentException(room);
+        }
     }
 }

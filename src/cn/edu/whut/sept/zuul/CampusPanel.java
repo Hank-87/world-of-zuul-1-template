@@ -192,7 +192,7 @@ final class CampusPanel extends JPanel {
 
     /** 绘制标题画面或通关总结。 */
     private void cover() {
-        scene("outside", 0, 0, 1200, 480);
+        scene("outside", 0, -124, 1200, 768);
         rect(0, 480, 1200, 300, INK, 0);
         rect(0, 477, 1200, 5, GOLD, 0);
         rect(36, 36, 182, 38, INK, 12);
