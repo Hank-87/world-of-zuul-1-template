@@ -12,6 +12,8 @@ import javax.swing.*;
 final class SwingUI {
     /** 主窗口。 */
     private final JFrame frame = new JFrame("校园探险  ·  消失的实验数据");
+    /** 随窗口释放音频线路。 */
+    private final CampusSound sound = new CampusSound();
     /** 当前设备的存档。 */
     private final SaveStore store;
     /** 交互面板。 */
@@ -32,6 +34,9 @@ final class SwingUI {
         frame.setIconImage(new CampusArt("outside").image().getSubimage(160, 48, 80, 80));
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) {
+                sound.close();
+            }
             @Override public void windowClosing(WindowEvent e) {
                 act("quit");
             }
@@ -48,8 +53,10 @@ final class SwingUI {
     /** 启动后读取本机偏好，空白数据库使用标准字号。 */
     void show() {
         frame.setVisible(true);
-        background(() -> Map.of("font", store.setting("font", null), "motion", store.setting("motion", null)),
+        background(() -> Map.of("font", store.setting("font", null), "motion", store.setting("motion", null),
+                "music", store.setting("music", null), "effects", store.setting("effects", null)),
                 prefs -> {
+                    sound.configure("on".equals(prefs.get("music")), !"off".equals(prefs.get("effects")));
                     panel.large = "large".equals(prefs.get("font"));
                     panel.setMotion(!"off".equals(prefs.get("motion")));
                 });
@@ -141,7 +148,9 @@ final class SwingUI {
                 if (key.equals("drop all") && !confirm("将背包里的全部物品放到地面？")) {
                     return;
                 }
+                GameSnapshot previous = panel.model.state;
                 panel.perform(key);
+                if (!previous.equals(panel.model.state)) sound.cue(key);
             }
         }
         panel.refresh();
@@ -224,19 +233,26 @@ final class SwingUI {
         background(() -> store.setting("mode", null), preferred -> {
             JCheckBox large = new JCheckBox("放大游戏文字", panel.large);
             JCheckBox motion = new JCheckBox("场景动效与提示动画", panel.motion);
+            JCheckBox music = new JCheckBox("背景音乐", sound.ambient);
+            JCheckBox effects = new JCheckBox("操作音效", sound.effects);
             JCheckBox gui = new JCheckBox("自动模式下优先使用图形界面", !preferred.equals("cli"));
-            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, motion, gui}, "游戏设置",
+            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, motion, music, effects, gui}, "游戏设置",
                     JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                boolean backgroundMusic = music.isSelected();
+                boolean playEffects = effects.isSelected();
                 boolean animate = motion.isSelected();
                 String size = large.isSelected() ? "large" : "normal";
                 String mode = gui.isSelected() ? "gui" : "cli";
                 background(() -> {
+                    store.setting("music", backgroundMusic ? "on" : "off");
+                    store.setting("effects", playEffects ? "on" : "off");
                     store.setting("motion", animate ? "on" : "off");
                     store.setting("mode", mode);
                     return store.setting("font", size);
                 }, value -> {
                     panel.large = value.equals("large");
                     panel.setMotion(animate);
+                    sound.configure(backgroundMusic, playEffects);
                 });
             }
         });
