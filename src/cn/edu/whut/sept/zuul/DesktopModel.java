@@ -142,4 +142,28 @@ final class DesktopModel {
             log.subList(100, log.size()).clear();
         }
     }
+
+    /**
+     * 中文物品说明。
+     * @param id 物品标识
+     * @return 查看物品时显示的短句
+     */
+    String description(String id) {
+        return switch (id) {
+            case "card" -> "机房门禁卡。在办公室点击使用，刷卡后可向东进入机房。";
+            case "usb" -> "标签写着“离线备份”。请先找管理员确认来源，再带到机房使用。";
+            case "cookie" -> "魔法饼干。食用后负重上限从 10 提高到 12。";
+            case "camera", "tripod" -> "摄影器材。同时携带相机和三脚架可以获得摄影搭档成就。";
+            case "book" -> "厚厚的野外图鉴。背包太重时可以先把它放下。";
+            case "letter" -> "便条上写着：昨晚的读数已备份，原件留在档案室。";
+            case "pen" -> "一支深蓝色钢笔。";
+            case "chalk" -> "写到只剩一小截的白粉笔。";
+            case "leaf" -> "一片夹平的枫叶。";
+            case "mug" -> "杯口缺了一角的校徽马克杯。";
+            case "cable" -> "机房备用网线。";
+            case "ball" -> "体育馆里的一只篮球。";
+            case "lamp" -> "宿舍书桌上的台灯。";
+            default -> "装实验资料的空文件夹。";
+        };
+    }
 }

@@ -323,7 +323,9 @@ final class CampusPanel extends JPanel {
         for (int i = page * 3; i < Math.min(page * 3 + 3, all.size()); i++) {
             Item item = all.get(i);
             String id = item.id();
-            text(LABELS.get(id) + "  ·  " + item.weight(), 804, top + 25, 17, INK, false, 165);
+            icon(id, 804, top + 6);
+            text(LABELS.get(id) + "  ·  " + item.weight(), 836, top + 25, 17, INK, false, 138);
+            buttons.put("info:" + id, new Rectangle(804, top, 171, 37));
             if (bag && Set.of("usb", "card", "cookie").contains(id)) {
                 button(id.equals("cookie") ? "eat cookie" : "use " + id,
                         id.equals("cookie") ? "食用" : "使用", 982, top, 80, 36, JADE);
@@ -393,5 +395,102 @@ final class CampusPanel extends JPanel {
         rect(x, y, w, h, hover.equals(id) ? color.darker() : color, 14);
         text(title, x + w / 2, y + h / 2 + 6, h > 45 ? 19 : 16,
                 color == JADE ? Color.WHITE : INK, true, w - 12);
+    }
+
+    /**
+     * 物品图标按 12 格绘制，放大时与场景保持相同的像素边缘。
+     * @param id 物品标识
+     * @param x 左
+     * @param y 上
+     */
+    private void icon(String id, int x, int y) {
+        Graphics2D p = (Graphics2D) g.create();
+        p.translate(x, y);
+        p.scale(2, 2);
+        p.setColor(INK);
+        Color clay = new Color(0xc86a40);
+        switch (id) {
+            case "card", "letter" -> {
+                p.fillRect(0, 2, 12, 9);
+                p.setColor(id.equals("card") ? GOLD : PAPER);
+                p.fillRect(1, 3, 10, 7);
+                p.setColor(INK);
+                p.fillRect(1, 4, 10, 2);
+                p.fillRect(7, 8, 3, 1);
+            }
+            case "usb" -> {
+                p.fillRect(4, 0, 5, 6);
+                p.setColor(MINT);
+                p.fillRect(5, 1, 3, 3);
+                p.setColor(JADE);
+                p.fillRect(3, 4, 7, 8);
+                p.setColor(GOLD);
+                p.fillRect(5, 8, 3, 1);
+            }
+            case "camera" -> {
+                p.fillRect(0, 3, 12, 8);
+                p.fillRect(3, 1, 5, 2);
+                p.setColor(GOLD);
+                p.fillRect(1, 4, 2, 1);
+                p.setColor(MINT);
+                p.fillOval(4, 4, 6, 6);
+                p.setColor(JADE);
+                p.fillOval(5, 5, 4, 4);
+            }
+            case "tripod" -> {
+                p.fillRect(3, 0, 6, 3);
+                p.fillRect(5, 3, 2, 9);
+                for (int i = 0; i < 5; i++) {
+                    p.fillRect(4 - i, 2 + i * 2, 2, 2);
+                    p.fillRect(6 + i, 2 + i * 2, 2, 2);
+                }
+            }
+            case "cookie", "ball" -> {
+                p.setColor(clay);
+                p.fillOval(0, 0, 12, 12);
+                if (id.equals("cookie")) {
+                    p.setColor(GOLD);
+                    p.fillOval(1, 1, 10, 10);
+                    p.setColor(INK);
+                    p.fillRect(3, 4, 2, 2);
+                    p.fillRect(7, 3, 2, 2);
+                    p.fillRect(6, 8, 2, 2);
+                } else {
+                    p.setColor(INK);
+                    p.fillRect(5, 0, 1, 12);
+                    p.fillRect(0, 5, 12, 1);
+                }
+            }
+            case "mug", "cable" -> {
+                p.drawRect(7, 4, 4, 4);
+                p.setColor(JADE);
+                if (id.equals("mug")) {
+                    p.fillRect(1, 3, 8, 8);
+                } else {
+                    p.drawOval(0, 1, 9, 9);
+                    p.drawOval(2, 3, 5, 5);
+                }
+            }
+            case "lamp", "leaf" -> {
+                p.fillRect(5, 5, 2, 7);
+                p.setColor(id.equals("lamp") ? GOLD : JADE);
+                p.fillRect(3, 1, 6, 6);
+                p.fillRect(1, 4, 10, 4);
+            }
+            case "pen", "chalk" -> {
+                p.setColor(id.equals("pen") ? INK : new Color(0x8db8c1));
+                for (int i = 1; i < 10; i++) {
+                    p.fillRect(i, 10 - i, 2, 3);
+                }
+            }
+            default -> {
+                p.setColor(id.equals("book") ? clay : GOLD);
+                p.fillRect(1, 1, 10, 10);
+                p.setColor(INK);
+                p.fillRect(2, 1, 1, 10);
+                p.fillRect(5, 4, 4, 1);
+            }
+        }
+        p.dispose();
     }
 }

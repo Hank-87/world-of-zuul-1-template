@@ -104,7 +104,10 @@ final class SwingUI {
             case "save", "load" -> background(store::slots, slots -> chooseSlot(slots, key.equals("save")));
             case "settings" -> settings();
             case "log" -> {
-                JTextArea area = new JTextArea(String.join("\n\n", panel.model.log), 15, 36);
+                GameSnapshot state = panel.model.state;
+                String badges = "校园向导  " + state.visited().size() + "/12     摄影搭档  "
+                        + (state.photo() ? "已解锁" : "未解锁");
+                JTextArea area = new JTextArea(badges + "\n\n" + String.join("\n\n", panel.model.log), 15, 36);
                 area.setLineWrap(true);
                 area.setEditable(false);
                 area.setFont(new Font("Microsoft YaHei", Font.PLAIN, panel.large ? 19 : 16));
@@ -115,7 +118,7 @@ final class SwingUI {
                     "点黄色按钮可执行当前建议，也能自己选择路线。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
                     + "拾取物品后，可在背包中使用门禁卡、U 盘或饼干。\n"
-                    + "物品旁是重量，点页码翻页。实验室里的相机和三脚架属于支线。\n"
+                    + "点击名称查看用途，数字表示重量，点页码翻页。实验室里的相机和三脚架属于支线。\n"
                     + "造访全部地点可解锁校园向导，同时携带两件摄影器材可解锁摄影搭档。\n"
                     + "游戏没有自动保存。退出前请使用右上角的存档按钮。",
                     "玩法帮助", JOptionPane.PLAIN_MESSAGE);
@@ -126,6 +129,12 @@ final class SwingUI {
             }
             case "summary", "continue" -> panel.ending = key.equals("summary");
             default -> {
+                if (key.startsWith("info:")) {
+                    String id = key.substring(5);
+                    JOptionPane.showMessageDialog(frame, panel.model.description(id),
+                            DesktopModel.LABELS.get(id), JOptionPane.PLAIN_MESSAGE);
+                    return;
+                }
                 if (key.equals("drop all") && !confirm("将背包里的全部物品放到地面？")) {
                     return;
                 }
