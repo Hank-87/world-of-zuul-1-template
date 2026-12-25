@@ -28,6 +28,7 @@ final class CampusArt {
             furnish(room);
         }
         g.translate(0, -48);
+        details(room);
         g.setPaint(new GradientPaint(0, 184, new Color(17, 19, 43, 0), 0, 256, new Color(17, 19, 43, 150)));
         g.fillRect(0, 184, 400, 72);
         g.dispose();
@@ -347,6 +348,7 @@ final class CampusArt {
             for (int x : new int[]{130, 270}) glow(x, 70, 33, 0xffbd53);
         } else {
             for (int x : new int[]{60, 332}) tree(x, 54, 76, true);
+            g.translate(0, -34);
             for (int i = 0; i < 4; i++) {
                 g.setColor(new Color(new int[]{0x31364b, 0xe9bb8d, 0x347581, 0x74c6ad}[i]));
                 g.fillOval(124 + i * 5, 136 - i * 2, 152 - i * 10, 40 - i * 3);
@@ -356,6 +358,7 @@ final class CampusArt {
             box(177, 105, 46, 7, 0x905c66);
             for (int i = -24; i <= 24; i++) box(200 + i, 63 + i * i / 13, 2, 3, 0xb9fffa);
             glow(200, 103, 43, 0x9af6f0);
+            g.translate(0, 34);
         }
         glow(282, 43, 80, 0xffb867);
     }
@@ -470,6 +473,191 @@ final class CampusArt {
                 for (int x : new int[]{92, 196, 300}) {
                     glow(x, 76, 49, 0x63d9e2);
                     for (int i = 0; i < 8; i++) box(x-34+i*9, 126, 7, 2, 0xc1ccbb);
+                }
+            }
+            default -> throw new IllegalArgumentException(room);
+        }
+    }
+
+    /**
+     * 近景陈设使用整幅画布坐标，避开下方拾取区。
+     * @param room 地点
+     */
+    private void details(String room) {
+        int ink = 0x202139, brass = 0xf9bc65, paper = 0xffe9b7;
+        switch (room) {
+            case "outside" -> {
+                // 停车架和两辆自行车。
+                for (int x = 8; x < 112; x += 15) {
+                    box(x,170,3,27,0x596178);
+                    box(x,170,2,22,0xa7adb5);
+                }
+                for (int x : new int[]{18,71}) {
+                    for (int dx : new int[]{0,32}) {
+                        g.setColor(new Color(ink));
+                        g.fillOval(x+dx-11,177,23,23);
+                        g.setColor(new Color(0x819799));
+                        g.fillOval(x+dx-9,179,19,19);
+                        g.setColor(new Color(0x354156));
+                        g.fillOval(x+dx-8,180,17,17);
+                        g.setColor(new Color(paper));
+                        g.drawLine(x+dx,181,x+dx,195);
+                        g.drawLine(x+dx-7,188,x+dx+7,188);
+                    }
+                    g.setColor(new Color(x == 18 ? brass : 0xef7854));
+                    g.drawPolyline(new int[]{x,x+16,x+24,x+10,x,x+16,x+8},
+                            new int[]{188,188,174,174,188,188,170},7);
+                    g.drawLine(x+24,166,x+32,188);
+                    box(x+3,168,11,3,ink);
+                    box(x+21,165,11,2,ink);
+                }
+                box(13,125,86,33,ink);
+                box(16,128,80,27,0x508171);
+                for (int x=21;x<=78;x+=19) {
+                    box(x,132,14,19,paper);
+                    box(x+1,134,11,3,x%2==0 ? 0xb84d48 : 0x438198);
+                    for (int y=140;y<149;y+=3) box(x+2,y,9,1,0xa5897a);
+                }
+            }
+            case "garden" -> {
+                for (int i=0;i<92;i++) {
+                    int x=random.nextInt(100)+(i%2)*300, y=172+random.nextInt(28);
+                    box(x,y,1,10,0x69905d);
+                    box(x-2,y,5,3,i%3==0 ? paper : i%3==1 ? 0xff9d84 : 0xbf8ede);
+                    box(x,y+1,1,1,brass);
+                }
+                box(280,144,4,49,ink);
+                box(260,136,44,26,ink);
+                box(262,138,40,22,0x588682);
+                box(267,142,30,12,0x18364b);
+                for (int x=270;x<295;x+=5) box(x,145,2,5,0x89fbd5);
+            }
+            case "lab" -> {
+                for (int x : new int[]{15,109,348}) {
+                    box(x,139,35,26,ink);
+                    box(x+2,141,31,21,0xc5c6b0);
+                    box(x+4,143,20,12,0x204759);
+                    for (int i=0;i<18;i++) box(x+5+i,149+(int)(3*Math.sin(i)),1,2,0x64ebbe);
+                    for (int i=0;i<3;i++) box(x+26,144+5*i,4,3,i==0 ? 0xf57147 : ink);
+                    box(x+7,158,14,2,0x86635f);
+                }
+                for (int x : new int[]{84,239,313}) {
+                    box(x,161,27,5,paper);
+                    box(x+3,162,16,1,0x996751);
+                    box(x+4,164,19,1,0x996751);
+                }
+            }
+            case "theater" -> {
+                g.setColor(new Color(paper));
+                g.drawLine(120,132,280,132);
+                g.drawLine(120,132,120,84);
+                for (int x=129;x<271;x+=10) box(x,130,1,5,paper);
+                box(248,85,30,3,0xf6c571);
+                box(248,92,18,2,0xbdd9be);
+                shape(0x553346,61,138,109,138,98,181,71,181);
+                box(56,135,58,6,0xce7455);
+                box(72,117,2,18,ink);
+                box(70,115,7,4,ink);
+            }
+            case "office" -> {
+                box(161,126,39,39,ink);
+                for (int i=0;i<4;i++) {
+                    int x=163+i*9;
+                    box(x,128,7,36,i%2==0 ? 0xb65343 : 0x458482);
+                    box(x+1,133,5,15,paper);
+                    box(x+2,156,3,3,ink);
+                }
+                box(336,114,21,30,ink);
+                box(338,116,17,26,0x405969);
+                box(340,126,13,3,ink);
+            }
+            case "library" -> {
+                for (int x : new int[]{175,242}) {
+                    box(x,143,4,21,brass);
+                    box(x-7,162,18,3,ink);
+                    shape(0x13746a,x-17,146,x-10,134,x+14,134,x+21,146);
+                    box(x-16,146,36,2,paper);
+                    glow(x+2,149,20,0xffca67);
+                }
+                shape(0xffdfa6,189,153,210,157,231,153,236,165,210,168,184,165);
+                box(209,157,2,10,0xb37859);
+                for (int y=157;y<165;y+=3) {
+                    box(191,y,15,1,0x986656);
+                    box(214,y,13,1,0x986656);
+                }
+            }
+            case "archive" -> {
+                for (int x : new int[]{7,93,250,330}) {
+                    box(x,140,47,25,0x603d38);
+                    box(x+1,141,45,21,0xb3744c);
+                    box(x+19,141,8,22,0xd29f62);
+                    box(x-2,138,51,5,0xd8955b);
+                    box(x+5,149,13,7,paper);
+                    box(x+6,151,9,1,ink);
+                }
+            }
+            case "dorm" -> {
+                box(283,76,56,45,paper);
+                box(285,78,52,41,0x5d5897);
+                g.setColor(new Color(brass));
+                g.fillOval(310,83,17,17);
+                shape(0x344f6c,285,119,302,91,319,119);
+                shape(0x203642,297,119,321,99,337,119);
+                for (int x : new int[]{144,153,162}) {
+                    box(x,137,8,28,0x883a49);
+                    box(x,143,8,3,paper);
+                }
+                box(353,143,19,22,0x1f7478);
+                box(350,141,25,6,brass);
+                box(355,151,4,11,0x71d3ac);
+            }
+            case "pub" -> {
+                box(137,31,126,44,ink);
+                box(140,34,120,38,0x57344e);
+                box(142,36,116,34,ink);
+                glow(200,57,63,0xe24868);
+                for (int x=31;x<375;x+=52) {
+                    box(x,149,12,15,0xdab68a);
+                    box(x+2,152,8,9,0xb46741);
+                    box(x,148,12,4,paper);
+                }
+            }
+            case "gym" -> {
+                box(145,7,110,44,ink);
+                box(148,10,104,38,0x3b4759);
+                box(150,12,100,34,ink);
+                for (int x : new int[]{8,298}) {
+                    for (int dx : new int[]{6,81}) box(x+dx,173,5,21,ink);
+                    box(x,169,93,8,0xab5446);
+                    box(x,169,93,2,brass);
+                    box(x+11,154,4,15,0xb4dddd);
+                    box(x+10,153,6,3,0x367199);
+                }
+                box(199,159,2,49,paper);
+            }
+            case "server" -> {
+                for (int i=0;i<5;i++) {
+                    g.setColor(new Color(i%2==0 ? 0x3d8fad : 0xb86453));
+                    g.drawArc(8+i*12,-61,200+22*i,85+i*6,180,180);
+                    g.drawArc(275+i*9,-35,94,61+i*4,180,180);
+                }
+                for (int x : new int[]{30,370}) {
+                    g.setColor(new Color(ink));
+                    g.fillOval(x-20,99,41,41);
+                    g.setColor(new Color(0x61869c));
+                    g.drawOval(x-18,101,36,36);
+                    for (int i=0;i<5;i++) g.fillArc(x-15,104,30,30,i*72,39);
+                    box(x-3,116,7,7,ink);
+                }
+            }
+            case "portal" -> {
+                for (int x : new int[]{15,341}) {
+                    box(x,64,44,132,0x30244f);
+                    for (int y=72;y<190;y+=13) {
+                        box(x+5,y,34,7,0x130f34);
+                        box(x+8,y+2,17,2,0x996bea);
+                    }
+                    glow(x+21,128,36,0x8059f7);
                 }
             }
             default -> throw new IllegalArgumentException(room);

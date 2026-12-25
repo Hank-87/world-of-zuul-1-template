@@ -489,6 +489,7 @@ final class CampusPanel extends JPanel {
         scene(s.room(), 12, 76, 824, 528);
         rect(28, 92, 144, 42, INK, 6);
         text(LABELS.get(s.room()), 100, 121, 20, GOLD, true, 126);
+        landmarks();
         ambient();
         student.draw(g,motion ? System.nanoTime() : 0);
         actors();
@@ -522,6 +523,69 @@ final class CampusPanel extends JPanel {
         if (enabled && isDisplayable()) pulse.start();
         else pulse.stop();
         repaint();
+    }
+
+    /** 位置固定的标识和随调查进度变化的设备。 */
+    private void landmarks() {
+        GameSnapshot s = model.state;
+        boolean restored = s.stage() == Quest.Stage.RESTORED || s.stage() == Quest.Stage.COMPLETE;
+        Color cyan = new Color(0x80f5d3);
+        Color fault = new Color(0xff9577);
+        switch (s.room()) {
+            case "outside" -> {
+                rect(621,216,177,32,INK,4);
+                text("校园值班室",710,239,16,GOLD,true,165);
+            }
+            case "gym" -> {
+                text("主队    08 : 06    客队",424,144,19,GOLD,true,191);
+                text("第 2 节",424,164,13,PAPER,true,121);
+            }
+            case "pub" -> text("暮 色  ·  校 园 酒 吧",424,198,22,new Color(0xffb5be),true,224);
+            case "theater" -> text("18 : --",552,321,18,GOLD,true,92);
+            case "library" -> {
+                for (int i=0;i<4;i++) {
+                    int x = new int[]{43,212,536,704}[i];
+                    rect(x,197,97,28,INK,4);
+                    text("书架  0"+(i+1),x+48,217,15,GOLD,true,92);
+                }
+            }
+            case "office" -> {
+                rect(714,320,27,7,s.unlocked() ? cyan : fault,3);
+                if (s.unlocked()) text("已解锁",705,286,16,cyan,true,89);
+            }
+            case "archive" -> {
+                if (!"cabinet".equals(s.items().get("usb"))) {
+                    rect(354,262,140,53,INK,0);
+                    rect(347,297,154,38,new Color(0x94a6a0),2);
+                    rect(393,308,60,7,PAPER,0);
+                    text("已开启",424,287,15,cyan,true,100);
+                }
+                if (motion) {
+                    long t = System.nanoTime()/90000000L;
+                    for (int i=0;i<32;i++) {
+                        int x=40+i*24+(int)(13*Math.sin(t*0.05+i));
+                        int y=150+Math.floorMod(t+79*i,263);
+                        rect(x,y,3,3,new Color(255,223,160,130),0);
+                    }
+                }
+            }
+            case "lab", "server" -> {
+                boolean lab = s.room().equals("lab");
+                int x = lab ? 338 : 389;
+                rect(x,295,160,87,new Color(0x122f43),0);
+                if (restored) {
+                    text("数据已恢复",x+80,320,16,cyan,true,148);
+                    g.setColor(cyan);
+                    for (int i=0;i<135;i++) {
+                        int height=(int)(11*Math.sin(i*0.13)+5*Math.cos(i*0.34));
+                        g.fillRect(x+12+i,359-i/9+height,2,3);
+                    }
+                } else if (lab) {
+                    text("读数丢失",x+80,344,18,fault,true,138);
+                }
+            }
+            default -> { }
+        }
     }
 
     /** 根据地点和维修状态绘制动态细节。 */
@@ -595,7 +659,9 @@ final class CampusPanel extends JPanel {
                 text((ready ? "● " : "○ ") + LABELS.get(id), col, 167, 16, ready ? MINT : GOLD, false, 115);
                 col += 120;
             }
-            device(fixed ? "usb" : "toolkit", fixed ? "恢复备份" : "维修服务器", 388, 317);
+            if (s.stage() != Quest.Stage.RESTORED && s.stage() != Quest.Stage.COMPLETE) {
+                device(fixed ? "usb" : "toolkit", fixed ? "恢复备份" : "维修服务器", 391, 315);
+            }
         } else if (s.room().equals("office") && !s.unlocked()) {
             device("card", "刷门禁卡", 630, 307);
         }
