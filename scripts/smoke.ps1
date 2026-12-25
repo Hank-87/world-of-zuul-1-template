@@ -1,12 +1,14 @@
-param([string]$JdkHome = $env:JAVA_HOME)
+param(
+    [string]$JdkHome = $env:JAVA_HOME,
+    [string]$Classes = (Join-Path $PSScriptRoot '../out/smoke')
+)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $javac = if ($JdkHome) { Join-Path $JdkHome 'bin/javac.exe' } else { 'javac' }
 $java = if ($JdkHome) { Join-Path $JdkHome 'bin/java.exe' } else { 'java' }
 $sources = Get-ChildItem (Join-Path $root 'src') -Recurse -Filter '*.java'
-$classes = Join-Path $root 'out/smoke'
-& $javac -encoding UTF-8 -Xlint:all -d $classes $sources.FullName
+& $javac -encoding UTF-8 -Xlint:all -Werror -d $Classes $sources.FullName
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
 # Each command must produce its own response before the next prompt.
