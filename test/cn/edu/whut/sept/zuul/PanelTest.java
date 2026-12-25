@@ -171,6 +171,18 @@ class PanelTest {
     }
 
     @Test
+    void slowerWalkFinishesOnceAndLongTripsStayUnderOneSecond() {
+        Student student = new Student();
+        student.walk("take camera",student.x+400,student.y,0);
+        assertEquals("",student.advance(540_000_000L));
+        assertTrue(student.occupied());
+        assertEquals("take camera",student.advance(675_000_000L));
+        assertEquals("",student.advance(700_000_000L));
+        student.walk("map:west",24,student.y,700_000_000L);
+        assertEquals("map:west",student.advance(1_700_000_000L));
+    }
+
+    @Test
     void walkDefersTheCommandAndIgnoresRepeatedClicks() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel p = panel(new Game());

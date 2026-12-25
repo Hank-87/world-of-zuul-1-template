@@ -5,6 +5,8 @@ import java.awt.Graphics2D;
 
 /** 背双肩包的学生。位置属于画面，不写入游戏存档。 */
 final class Student {
+    /** 同步放慢位移和步频，保持每一步的距离。 */
+    private static final double WALK_SPEED = 0.8;
     /** 当前脚底中心。 */
     int x = 354, y = 479;
     /** 上次面朝的方向。 */
@@ -39,7 +41,8 @@ final class Student {
         toY = targetY;
         if (toX != fromX) left = toX < fromX;
         start = now;
-        duration = (long)Math.clamp(Math.hypot(toX-x, toY-y)*1350000, 165000000, 790000000);
+        double baseNanos = Math.clamp(Math.hypot(toX-x, toY-y)*1350000, 165000000, 790000000);
+        duration = Math.round(baseNanos / WALK_SPEED);
         pending = key;
     }
 
@@ -88,7 +91,7 @@ final class Student {
         g.setColor(new Color(12,18,35,135));
         g.fillOval(-38,-9,76,13);
         g.scale(left ? -4 : 4,4);
-        double phase = duration == 0 ? 0 : Math.sin((now-start)/53000000.0);
+        double phase = duration == 0 ? 0 : Math.sin((now-start)*WALK_SPEED/53000000.0);
         int swing = (int)Math.round(phase*3);
         int bob = duration == 0 ? (int)Math.round(Math.sin(now/480000000.0)*0.55) : -(int)Math.round(Math.abs(phase));
         int ink = 0x192139, hair = 0x433041, skin = 0xffc690, blue = 0x4279b0;
