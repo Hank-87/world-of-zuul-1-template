@@ -33,6 +33,10 @@ final class CampusPanel extends JPanel {
     boolean motion = true;
     /** 画面地点改变时通知声音播放器。 */
     Consumer<String> onLocation = room -> { };
+    /** 维修中的临时接线，不直接修改存档。 */
+    private RepairBoard repair;
+    /** 提前自检时显示当前缺失步骤。 */
+    private boolean attempted;
     /** 玩家外观和当前的短距离行走。 */
     private Student student = new Student();
     /** 演出中的镜头编号，负数表示正常游戏。 */
@@ -50,6 +54,11 @@ final class CampusPanel extends JPanel {
      */
     void tick(long now) {
         if (busy || active != model) return;
+        if (repair != null) {
+            finishRepair(now);
+            repaint();
+            return;
+        }
         String arrived = student.advance(now);
         if (!arrived.isEmpty()) {
             if (arrived.startsWith("talk ")) student.left = !model.state.room().equals("outside");
@@ -166,7 +175,7 @@ final class CampusPanel extends JPanel {
                         case "RIGHT" -> "map:east";
                         case "F1" -> "help";
                         case "SPACE" -> "nextShot";
-                        case "ESCAPE" -> "skipFilm";
+                        case "ESCAPE" -> repair == null ? "skipFilm" : "repair:cancel";
                         default -> "back";
                     });
                 }
@@ -301,7 +310,16 @@ final class CampusPanel extends JPanel {
      * @param key 控件标识
      */
     private void dispatch(String key) {
-        if (key.equals("nextShot") || key.equals("skipFilm")) {
+        if (repair != null) {
+            repairInput(key);
+        } else if ((key.equals("device:toolkit") || key.equals("use toolkit"))
+                && model.state.room().equals("server")
+                && List.of("toolkit","fuse","cable").stream().allMatch(id -> "bag".equals(model.state.items().get(id)))) {
+            repair = new RepairBoard();
+            attempted = false;
+            selected = "";
+            refresh();
+        } else if (key.equals("nextShot") || key.equals("skipFilm")) {
             nextShot(key.equals("skipFilm"));
         } else if (key.equals("skip")) {
             spoken = 0;
@@ -334,6 +352,43 @@ final class CampusPanel extends JPanel {
             Arrays.fill(pages, 0);
             action.accept(key);
         }
+    }
+
+    /**
+     * 自检通过后将一次维修交给游戏引擎，仍由引擎核对房间和背包。
+     * @param now 当前时刻
+     */
+    private void finishRepair(long now) {
+        if (repair.finish(now,motion)) {
+            repair = null;
+            Arrays.fill(pages,0);
+            action.accept("use toolkit");
+        }
+    }
+
+    /**
+     * 操作接线板。退出或重置只丢弃临时接线。
+     * @param key 面板按钮
+     */
+    private void repairInput(String key) {
+        if (key.equals("repair:cancel")) {
+            repair = null;
+        } else if (key.equals("repair:reset")) {
+            repair = new RepairBoard();
+            attempted = false;
+        } else if (key.equals("repair:fuse")) {
+            repair.install();
+            attempted = false;
+        } else if (key.startsWith("tile:")) {
+            repair.rotate(Integer.parseInt(key.substring(5)));
+            attempted = false;
+        } else if (key.equals("repair:test")) {
+            long now = System.nanoTime();
+            attempted = true;
+            repair.start(now);
+            finishRepair(now);
+        }
+        refresh();
     }
 
     /**
@@ -371,6 +426,7 @@ final class CampusPanel extends JPanel {
         buttons.clear();
         if (active != model) {
             active = model;
+            repair = null;
             student = new Student();
             entered = until = spoken = 0;
             typing = false;
@@ -383,6 +439,7 @@ final class CampusPanel extends JPanel {
             cover();
         } else {
             play();
+            if (repair != null) repairPanel();
         }
         if (busy) {
             rect(0, 0, 1200, 780, new Color(10, 25, 30, 150), 0);
@@ -757,6 +814,79 @@ final class CampusPanel extends JPanel {
                 rect(p.x+14, p.y-15, 14, 10, GOLD, 2);
             }
         });
+    }
+
+    /** 维修时只保留接线板的操作区域，避免误触背后的地图和背包。 */
+    private void repairPanel() {
+        buttons.clear();
+        Color live = new Color(0x65efc6);
+        Color dark = new Color(0x102334);
+        Color steel = new Color(0x314d61);
+        rect(0,0,1200,780,new Color(3,11,23,207),0);
+        rect(100,65,1000,650,steel,24);
+        rect(103,68,994,644,INK,22);
+        rect(127,147,946,2,steel,0);
+        text("服务器维修终端",148,121,28,PAPER,false,320);
+        text("机房    /    03 号机柜",439,120,16,MINT,false,290);
+        button("repair:cancel","退出维修  Esc",884,88,172,42,MINT);
+        rect(137,169,547,501,dark,14);
+        text("网络配线板",162,207,19,GOLD,false,182);
+        text("点击接线片，顺时针旋转 90°",407,205,16,MINT,false,258);
+        int liveCells = repair.live();
+        Color source = repair.powered() ? live : MUTED;
+        Color target = repair.connected() ? live : MUTED;
+        text("输入",182,284,16,PAPER,true,65);
+        text("输出",639,520,16,PAPER,true,65);
+        rect(208,274,34,10,source,3);
+        rect(578,510,34,10,target,3);
+        for (int i=0;i<9;i++) {
+            int x=242+(i%3)*118, y=226+(i/3)*118;
+            boolean on = (liveCells & (1<<i)) != 0;
+            String key = "tile:"+i;
+            if (!repair.checking()) buttons.put(key,new Rectangle(x,y,106,106));
+            rect(x,y,106,106,hover.equals(key) ? GOLD : on ? JADE : steel,12);
+            rect(x+3,y+3,100,100,on ? new Color(0x164d4c) : INK,10);
+            int ports = repair.ports(i);
+            Color wire = on ? live : new Color(0x95abb9);
+            if ((ports&1)!=0) rect(x+47,y-5,12,58,wire,0);
+            if ((ports&2)!=0) rect(x+53,y+47,59,12,wire,0);
+            if ((ports&4)!=0) rect(x+47,y+53,12,59,wire,0);
+            if ((ports&8)!=0) rect(x-6,y+47,59,12,wire,0);
+            rect(x+39,y+39,28,28,wire,28);
+            rect(x+45,y+45,16,16,dark,16);
+            if (on) rect(x+49,y+49,8,8,live,8);
+        }
+        text("亮色线路已通电。把左上角的输入接到右下角的输出。",410,631,16,MINT,true,507);
+        text("01    电源模块",720,205,21,PAPER,false,263);
+        rect(720,226,332,62,dark,10);
+        rect(743,250,38,12,MUTED,2);
+        rect(826,250,38,12,MUTED,2);
+        rect(772,237,13,38,GOLD,3);
+        rect(824,237,13,38,GOLD,3);
+        if (repair.powered()) {
+            rect(785,245,39,22,MINT,4);
+            rect(785,254,39,4,JADE,2);
+        }
+        text(repair.powered() ? "已供电" : "缺保险丝",950,264,18,repair.powered() ? live : GOLD,true,134);
+        if (!repair.powered()) button("repair:fuse","安装保险丝",720,300,332,45,GOLD);
+        else text("保险丝已就位",886,330,17,live,true,318);
+        text("02    网络连接",720,393,21,PAPER,false,246);
+        text(repair.connected() ? "已接通" : "未接通",1005,393,16,repair.connected() ? live : GOLD,true,95);
+        text("03    启动自检",720,463,21,PAPER,false,246);
+        if (repair.checking()) {
+            double progress = repair.progress(System.nanoTime());
+            rect(720,495,332,10,dark,6);
+            rect(720,495,(int)(332*progress),10,live,6);
+            text(progress<0.45 ? "正在检测供电…" : "正在检查网络连接…",720,551,18,live,false,324);
+        } else {
+            String tip = !repair.powered() ? "先安装保险丝，再检查线路。"
+                    : !repair.connected() ? "旋转接线片，沿亮线查找断点。" : "线路已接通，可以启动自检。";
+            text(tip,720,508,17,attempted ? GOLD : MINT,false,332);
+            text(attempted ? "自检未通过，材料仍在背包中。" : "自检成功后才会消耗保险丝和网线。",
+                    720,545,15,attempted ? GOLD : MINT,false,332);
+            button("repair:reset","重置",720,596,97,55,MINT);
+            button("repair:test","启动自检",829,596,223,55,repair.connected() ? GOLD : MINT);
+        }
     }
 
     /** 当前调查目标。 */

@@ -61,7 +61,7 @@ class PanelTest {
             assertEquals(initial, panel.model.game.snapshot());
             for (String id : ("map:west,take fuse,map:south,map:west,take toolkit,back,map:south,take whistle,back,back,back,talk guard,map:south,talk professor,back,map:east,map:east,talk librarian,"
                     + "map:north,cabinet,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,map:south,map:east,device:card,"
-                    + "map:east,take cable,device:toolkit,device:usb,back,back,talk professor").split(",")) {
+                    + "map:east,take cable,device:toolkit,repair:fuse,tile:0,tile:2,tile:3,tile:4,tile:5,tile:6,tile:8,repair:test,device:usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
             assertTrue(panel.ending);
@@ -239,6 +239,9 @@ class PanelTest {
             click(p, "take cable");
             click(p, "slot:toolkit");
             click(p, "use toolkit");
+            for (String key : "repair:fuse,tile:0,tile:2,tile:3,tile:4,tile:5,tile:6,tile:8,repair:test".split(",")) {
+                click(p,key);
+            }
             click(p, "slot:usb");
             click(p, "use usb");
             assertEquals(Quest.Stage.RESTORED, p.model.state.stage());
