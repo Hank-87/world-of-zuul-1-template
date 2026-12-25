@@ -61,7 +61,7 @@ class PanelTest {
             assertEquals(initial, panel.model.game.snapshot());
             for (String id : ("map:west,take fuse,map:south,map:west,take toolkit,back,map:south,take whistle,back,back,back,talk guard,map:south,talk professor,back,map:east,map:east,talk librarian,"
                     + "map:north,cabinet,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,map:south,map:east,device:card,"
-                    + "map:east,take cable,device:toolkit,repair:fuse,tile:0,tile:2,tile:3,tile:4,tile:5,tile:6,tile:8,repair:test,device:usb,back,back,talk professor").split(",")) {
+                    + "map:east,take cable,device:toolkit,repair:fuse,tile:0,tile:2,tile:2,tile:3,tile:3,tile:3,tile:4,tile:5,tile:5,tile:6,tile:8,repair:test,device:usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
             assertTrue(panel.ending);
@@ -223,6 +223,43 @@ class PanelTest {
     }
 
     @Test
+    void failedRepairAndExitKeepMaterialsThenReducedMotionCanFinish() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            p.setSize(760,520);
+            for (String key : ("go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,"
+                    + "back,back,back,talk guard,go south,go east,use card,go east").split(",")) p.perform(key);
+            var noCable = p.model.state;
+            click(p,"device:toolkit");
+            assertEquals(noCable,p.model.state);
+            click(p,"take cable");
+            var before = p.model.state;
+            click(p,"device:toolkit");
+            click(p,"repair:test");
+            click(p,"repair:fuse");
+            click(p,"tile:0");
+            click(p,"repair:test");
+            click(p,"repair:reset");
+            click(p,"repair:fuse");
+            var g = new BufferedImage(760,520,BufferedImage.TYPE_INT_RGB).createGraphics();
+            p.paint(g);
+            assertFalse(p.buttons.containsKey("back"));
+            assertFalse(p.buttons.containsKey("save"));
+            p.getActionMap().get("ESCAPE").actionPerformed(null);
+            assertEquals(before,p.model.state);
+            p.setMotion(false);
+            click(p,"device:toolkit");
+            for (String key : "repair:fuse,tile:0,tile:2,tile:2,tile:3,tile:3,tile:3,tile:4,tile:5,tile:5,tile:6,tile:8,repair:test".split(",")) click(p,key);
+            assertEquals("installed",p.model.state.items().get("fuse"));
+            assertEquals("installed",p.model.state.items().get("cable"));
+            assertEquals("bag",p.model.state.items().get("toolkit"));
+            p.paint(g);
+            assertFalse(p.buttons.containsKey("device:toolkit"));
+            g.dispose();
+        });
+    }
+
+    @Test
     void crossInterfaceRoundTrip() throws Exception {
         SaveStore store = new SaveStore(temp.resolve("shared.db"));
         String input = "go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"
@@ -239,7 +276,7 @@ class PanelTest {
             click(p, "take cable");
             click(p, "slot:toolkit");
             click(p, "use toolkit");
-            for (String key : "repair:fuse,tile:0,tile:2,tile:3,tile:4,tile:5,tile:6,tile:8,repair:test".split(",")) {
+            for (String key : "repair:fuse,tile:0,tile:2,tile:2,tile:3,tile:3,tile:3,tile:4,tile:5,tile:5,tile:6,tile:8,repair:test".split(",")) {
                 click(p,key);
             }
             click(p, "slot:usb");

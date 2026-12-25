@@ -15,7 +15,7 @@ class RepairBoardTest {
         assertEquals(3,board.live());
         board.start(0);
         assertFalse(board.finish(1_000_000_000L,true));
-        for (int cell : new int[]{2,3,4,5,6,8}) board.rotate(cell);
+        for (int cell : new int[]{2,2,3,3,3,4,5,5,6,8}) board.rotate(cell);
         assertEquals(511,board.live());
         assertTrue(board.connected());
         board.start(0);
@@ -29,7 +29,7 @@ class RepairBoardTest {
     @Test
     void wiringBeforePowerWorksAndReducedMotionFinishesImmediately() {
         RepairBoard board = new RepairBoard();
-        for (int cell : new int[]{0,2,3,4,5,6,8}) board.rotate(cell);
+        for (int cell : new int[]{0,2,2,3,3,3,4,5,5,6,8}) board.rotate(cell);
         assertFalse(board.connected());
         board.install();
         board.start(1);
@@ -41,6 +41,7 @@ class RepairBoardTest {
         RepairBoard board = new RepairBoard();
         board.install();
         board.rotate(0);
+        board.rotate(2);
         board.rotate(2);
         board.rotate(2);
         assertEquals(7,board.live());

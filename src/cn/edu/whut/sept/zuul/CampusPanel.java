@@ -657,6 +657,17 @@ final class CampusPanel extends JPanel {
             }
         } else if (model.state.room().equals("server")) {
             boolean online = "installed".equals(model.state.items().get("fuse"));
+            if (online && motion) {
+                for (int cx : new int[]{74,774}) {
+                    g.setColor(new Color(0x182839));
+                    g.fillOval(cx-34,288,68,68);
+                    g.setColor(new Color(0x6997a9));
+                    for (int blade=0;blade<5;blade++) {
+                        g.fillArc(cx-30,292,60,60,(int)(tick*7%360)+blade*72,38);
+                    }
+                    rect(cx-7,315,14,14,INK,14);
+                }
+            }
             for (int i=0; i<7; i++) {
                 int x = 96 + i*119;
                 if ((tick/6+i)%3 != 0 || !motion) {
@@ -848,7 +859,7 @@ final class CampusPanel extends JPanel {
             rect(x+3,y+3,100,100,on ? new Color(0x164d4c) : INK,10);
             int ports = repair.ports(i);
             Color wire = on ? live : new Color(0x95abb9);
-            if ((ports&1)!=0) rect(x+47,y-5,12,58,wire,0);
+            if ((ports&1)!=0) rect(x+47,y-6,12,59,wire,0);
             if ((ports&2)!=0) rect(x+53,y+47,59,12,wire,0);
             if ((ports&4)!=0) rect(x+47,y+53,12,59,wire,0);
             if ((ports&8)!=0) rect(x-6,y+47,59,12,wire,0);

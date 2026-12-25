@@ -3,7 +3,7 @@ package cn.edu.whut.sept.zuul;
 /** 临时维修面板。位掩码从低位到高位分别表示北、东、南、西四个接口。 */
 final class RepairBoard {
     /** 九块接线片，左上角西侧输入，右下角东侧输出。 */
-    private final int[] tiles = {5,10,6,3,5,12,9,10,5};
+    private final int[] tiles = {5,10,3,12,5,6,9,10,5};
     /** 保险丝是否已在面板内装好。 */
     private boolean fused;
     /** 自检开始时刻。 */
