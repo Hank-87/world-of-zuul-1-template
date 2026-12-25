@@ -101,4 +101,17 @@ final class Inventory {
                 .filter(item -> !item.id().equals("card") && !item.id().equals("usb"))
                 .max(java.util.Comparator.comparingInt(Item::weight)).orElseThrow().id();
     }
+
+    /**
+     * 获取当前物品，不暴露可修改的集合。
+     * @return 按放入顺序排列的物品
+     */
+    java.util.List<Item> contents() {
+        return java.util.List.copyOf(items.values());
+    }
+
+    /** 仅在重建存档副本时移除默认布局。 */
+    void clear() {
+        items.clear();
+    }
 }

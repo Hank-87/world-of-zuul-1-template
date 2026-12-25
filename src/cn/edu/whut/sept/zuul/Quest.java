@@ -140,4 +140,20 @@ final class Quest {
         return "Goal: " + action + " in " + target + ".\nNext: "
                 + campus.nextStep(player.room(), target, action);
     }
+
+    /**
+     * 查询任务进度。
+     * @return 当前阶段
+     */
+    Stage stage() {
+        return stage;
+    }
+
+    /**
+     * 直接恢复阶段，避免重新触发对话。
+     * @param saved 已保存的阶段
+     */
+    void resume(Stage saved) {
+        stage = saved;
+    }
 }

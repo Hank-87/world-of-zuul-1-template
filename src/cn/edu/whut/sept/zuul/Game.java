@@ -186,4 +186,24 @@ public final class Game {
         }
         return CommandResult.reply(quest.talk(npc, player));
     }
+
+    /**
+     * 读取当前进度。
+     * @return 本局快照
+     */
+    GameSnapshot snapshot() {
+        return player.snapshot(campus, quest.stage());
+    }
+
+    /**
+     * 验证并还原存档，不修改原来的游戏。
+     * @param saved 待恢复的快照
+     * @return 独立游戏实例
+     */
+    static Game restore(GameSnapshot saved) {
+        Game copy = new Game(saved.name());
+        copy.player.resume(saved, copy.campus);
+        copy.quest.resume(saved.stage());
+        return copy;
+    }
 }

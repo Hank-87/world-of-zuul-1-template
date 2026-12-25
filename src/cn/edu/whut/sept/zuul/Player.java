@@ -199,4 +199,41 @@ final class Player {
         }
         return earned.isEmpty() ? "none" : String.join(", ", earned);
     }
+
+    /**
+     * 采集本局状态，栈底为第一次移动前的位置。
+     * @param campus 当前地图
+     * @param stage 任务阶段
+     * @return 与后续操作隔离的快照
+     */
+    GameSnapshot snapshot(Campus campus, Quest.Stage stage) {
+        var items = new java.util.TreeMap<String, String>();
+        campus.locations().forEach((id, place) ->
+                place.floor().contents().forEach(item -> items.put(item.id(), id)));
+        bag.contents().forEach(item -> items.put(item.id(), "bag"));
+        if (capacity == 12) {
+            items.put("cookie", "consumed");
+        }
+        return new GameSnapshot(name, campus.id(room), capacity, stage,
+                !campus.locked(campus.room("server")), photoBadge, items,
+                history.reversed().stream().map(campus::id).toList(),
+                visited.stream().map(campus::id).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    /**
+     * 只在全新实例中调用，不经过移动或拾取命令。
+     * @param saved 已读取的状态
+     * @param campus 新局地图
+     */
+    void resume(GameSnapshot saved, Campus campus) {
+        campus.resume(saved, bag);
+        room = campus.room(saved.room());
+        saved.history().forEach(id -> history.push(campus.room(id)));
+        saved.visited().forEach(id -> visited.add(campus.room(id)));
+        capacity = saved.capacity();
+        photoBadge = saved.photo();
+        if (remainingCapacity() < 0 || (!photoBadge && carries("camera") && carries("tripod"))) {
+            throw new IllegalArgumentException("Invalid inventory");
+        }
+    }
 }

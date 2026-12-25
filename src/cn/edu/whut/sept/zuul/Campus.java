@@ -206,4 +206,50 @@ final class Campus {
     int size() {
         return rooms.size();
     }
+
+    /**
+     * 查找稳定的存档标识。
+     * @param room 本局房间
+     * @return 地点标识
+     */
+    String id(Room room) {
+        return rooms.entrySet().stream().filter(e -> e.getValue() == room)
+                .findFirst().orElseThrow().getKey();
+    }
+
+    /**
+     * 读取地图节点，供存档和绘制出口使用。
+     * @return 地点表的只读视图
+     */
+    Map<String, Room> locations() {
+        return java.util.Collections.unmodifiableMap(rooms);
+    }
+
+    /**
+     * 读档时按保存的归属重新分配新局物品。
+     * @param saved 已读取的快照
+     * @param bag 新玩家的空背包
+     */
+    void resume(GameSnapshot saved, Inventory bag) {
+        Map<String, Item> catalog = new LinkedHashMap<>();
+        for (Room room : rooms.values()) {
+            room.floor().contents().forEach(item -> catalog.put(item.id(), item));
+            room.floor().clear();
+        }
+        if (!catalog.keySet().equals(saved.items().keySet())
+                || !rooms.keySet().containsAll(saved.visited())) {
+            throw new IllegalArgumentException("Unknown room or item");
+        }
+        catalog.forEach((id, item) -> {
+            String owner = saved.items().get(id);
+            if ("bag".equals(owner)) {
+                bag.add(item);
+            } else if (rooms.containsKey(owner) && !"portal".equals(owner)) {
+                room(owner).floor().add(item);
+            } else if (!("cookie".equals(id) && "consumed".equals(owner))) {
+                throw new IllegalArgumentException("Invalid item location");
+            }
+        });
+        unlocked = saved.unlocked();
+    }
 }
