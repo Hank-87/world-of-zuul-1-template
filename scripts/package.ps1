@@ -16,7 +16,7 @@ Set-Content "$build/manifest.txt" -Value 'Class-Path: sqlite-jdbc.jar' -Encoding
 & "$JdkHome/bin/jar.exe" --create --file "$inputDir/campus.jar" --main-class $entry --manifest "$build/manifest.txt" -C $classes .
 if ($LASTEXITCODE) { throw 'Jar creation failed.' }
 Set-Content "$build/console.properties" -Value @('arguments=--cli','win-console=true') -Encoding ascii
-& "$JdkHome/bin/jpackage.exe" "-J-Duser.language=en" --type app-image --dest "$build/windows" --name Campus --app-version 0.6.0 `
+& "$JdkHome/bin/jpackage.exe" "-J-Duser.language=en" --type app-image --dest "$build/windows" --name Campus --app-version 0.7.0 `
     --input $inputDir --main-jar campus.jar --main-class $entry --arguments '--gui' `
     --add-modules 'java.desktop,java.sql,java.logging,jdk.unsupported,jdk.charsets' `
     --add-launcher "Console=$build/console.properties"
