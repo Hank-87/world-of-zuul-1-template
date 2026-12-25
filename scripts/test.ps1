@@ -19,9 +19,12 @@ if ((Get-FileHash -LiteralPath $JUnitJar -Algorithm SHA256).Hash -ne $expected) 
 
 # A fresh directory prevents deleted tests from being discovered again.
 $classes = Join-Path $root ("out/tests-" + [guid]::NewGuid())
-$sources = Get-ChildItem -Path "$root/src","$root/test" -Recurse -Filter '*.java'
-& $javac -encoding UTF-8 -Xlint:all -Werror -cp $JUnitJar -d $classes $sources.FullName
-if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
+$sources = Get-ChildItem -Path "$root/src" -Recurse -Filter '*.java'
+$tests = Get-ChildItem -Path "$root/test" -Recurse -Filter '*.java'
+& $javac -encoding UTF-8 -Xlint:all -Werror -d $classes $sources.FullName
+if ($LASTEXITCODE -ne 0) { throw 'Production compilation failed.' }
+& $javac -encoding UTF-8 -Xlint:all -Werror -cp "$classes$([IO.Path]::PathSeparator)$JUnitJar" -d $classes $tests.FullName
+if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 $driver = & "$PSScriptRoot/sqlite.ps1"
 Copy-Item "$root/docs/save-schema.sql" $classes
 & $java -jar $JUnitJar execute --class-path $classes --class-path $driver --scan-class-path --fail-if-no-tests --details=summary --disable-ansi-colors
