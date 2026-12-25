@@ -22,5 +22,7 @@ $classes = Join-Path $root ("out/tests-" + [guid]::NewGuid())
 $sources = Get-ChildItem -Path "$root/src","$root/test" -Recurse -Filter '*.java'
 & $javac -encoding UTF-8 -Xlint:all -Werror -cp $JUnitJar -d $classes $sources.FullName
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
-& $java -jar $JUnitJar execute --class-path $classes --scan-class-path --fail-if-no-tests --details=summary --disable-ansi-colors
+$driver = & "$PSScriptRoot/sqlite.ps1"
+Copy-Item "$root/docs/save-schema.sql" $classes
+& $java -jar $JUnitJar execute --class-path $classes --class-path $driver --scan-class-path --fail-if-no-tests --details=summary --disable-ansi-colors
 if ($LASTEXITCODE -ne 0) { throw 'JUnit failed.' }
