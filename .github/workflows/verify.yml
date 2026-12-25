@@ -1,0 +1,36 @@
+name: Java regression
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check Javadoc, JUnit, console and walkthrough
+        shell: pwsh
+        run: ./scripts/verify.ps1
+      - name: Build Windows app and smoke-test the packaged console
+        shell: pwsh
+        run: |
+          $folder = ./scripts/package.ps1
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'campus-test'
+          $output = @('go south', 'save 1', 'load 1', 'quit') | & "$folder/Console.exe"
+          if ($LASTEXITCODE -or !($output -match 'Saved slot 1') -or !($output -match 'Loaded slot 1')) {
+            throw "Packaged save/load check failed. $output"
+          }
