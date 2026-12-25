@@ -31,10 +31,41 @@ final class CampusPanel extends JPanel {
     boolean busy;
     /** 低动态模式下不启动定时器。 */
     boolean motion = true;
+    /** 演出中的镜头编号，负数表示正常游戏。 */
+    private int shot = -1;
+    /** 当前镜头的起点。 */
+    private long cut;
     /** 动画只在面板显示期间更新。 */
-    private final javax.swing.Timer pulse = new javax.swing.Timer(65, e -> {
-        if (isShowing() && model != null && !ending && !busy) repaint();
+    private final javax.swing.Timer pulse = new javax.swing.Timer(40, e -> {
+        if (isShowing() && model != null && !busy && (!ending || shot >= 0)) tick(System.nanoTime());
     });
+
+    /**
+     * 驱动演出，不在绘制方法里改变游戏进度。
+     * @param now 单调时钟纳秒数
+     */
+    void tick(long now) {
+        if (shot >= 0 && now - cut >= 4200000000L) nextShot(false);
+        repaint();
+    }
+
+    /** 新局或首次通关播放演出，读档不触发。 */
+    void startFilm() {
+        shot = 0;
+        cut = System.nanoTime();
+        refresh();
+    }
+
+    /**
+     * 继续本段演出或直接结束。
+     * @param skip 是否略过剩余镜头
+     */
+    private void nextShot(boolean skip) {
+        shot = skip || shot == 2 ? -1 : shot + 1;
+        cut = System.nanoTime();
+        refresh();
+    }
+
     /** 本次场景过渡的起始时刻。 */
     private long entered;
     /** 传送期间短暂显示异常实验室。 */
@@ -107,7 +138,7 @@ final class CampusPanel extends JPanel {
         };
         addMouseListener(mouse);
         addMouseMotionListener(mouse);
-        for (String key : List.of("UP", "DOWN", "LEFT", "RIGHT", "BACK_SPACE", "F1")) {
+        for (String key : List.of("UP", "DOWN", "LEFT", "RIGHT", "BACK_SPACE", "F1", "SPACE", "ESCAPE")) {
             getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), key);
             getActionMap().put(key, new AbstractAction() {
                 @Override public void actionPerformed(ActionEvent e) {
@@ -117,6 +148,8 @@ final class CampusPanel extends JPanel {
                         case "LEFT" -> "map:west";
                         case "RIGHT" -> "map:east";
                         case "F1" -> "help";
+                        case "SPACE" -> "nextShot";
+                        case "ESCAPE" -> "skipFilm";
                         default -> "back";
                     });
                 }
@@ -171,6 +204,7 @@ final class CampusPanel extends JPanel {
             typing = false;
         }
         ending = !complete && model.state.stage() == Quest.Stage.COMPLETE;
+        if (ending) startFilm();
         refresh();
     }
 
@@ -189,7 +223,9 @@ final class CampusPanel extends JPanel {
         if (busy || !buttons.containsKey(key)) {
             return;
         }
-        if (key.equals("skip")) {
+        if (key.equals("nextShot") || key.equals("skipFilm")) {
+            nextShot(key.equals("skipFilm"));
+        } else if (key.equals("skip")) {
             spoken = 0;
             refresh();
         } else if (key.startsWith("slot:")) {
@@ -262,7 +298,9 @@ final class CampusPanel extends JPanel {
             speaker = selected = digits = hover = "";
             Arrays.fill(pages, 0);
         }
-        if (model == null || ending) {
+        if (shot >= 0) {
+            film();
+        } else if (model == null || ending) {
             cover();
         } else {
             play();
@@ -272,6 +310,57 @@ final class CampusPanel extends JPanel {
             text("正在读取或保存进度…", 600, 390, 24, PAPER, true, 480);
         }
         g.dispose();
+    }
+
+    /** 校门来信和实验曲线恢复各分三个镜头。 */
+    private void film() {
+        double progress = motion ? Math.clamp((System.nanoTime()-cut)/4200000000.0, 0, 1) : 1;
+        String place = ending ? (shot == 0 ? "server" : "lab") : (shot == 2 ? "lab" : "outside");
+        int zoom = (int)(progress*28);
+        scene(place, -zoom, -102-zoom/2, 1200+2*zoom, 768+zoom);
+        rect(0,0,1200,601,new Color(8,17,35,shot == 1 ? 121 : 35),0);
+        rect(0,0,1200,68,INK,0);
+        text(ending ? "终章    /    最后一组读数" : "序章    /    来自实验室的消息",38,44,22,GOLD,false,710);
+        button("skipFilm","跳过演出  Esc",993,14,169,40,MINT);
+        if (shot == 1 && !ending) {
+            int y = 172 + (int)(Math.max(0,1-progress*5)*45);
+            rect(307,y,586,244,INK,28);
+            rect(316,y+9,568,226,PAPER,20);
+            Portrait.draw(g,"professor",350,y+35,4);
+            text("教授",444,y+68,22,JADE,false,130);
+            text("刚刚",767,y+66,16,MUTED,false,90);
+            text("你还在学校吗？实验室出了点状况。",444,y+119,21,INK,false,415);
+            text("方便的话，来一趟实验室吧。",444,y+161,21,INK,false,415);
+            rect(558,y+212,84,5,MUTED,5);
+        } else if (shot == 1) {
+            rect(242,150,716,302,INK,16);
+            text("实验记录    /    备份校验",276,198,22,GOLD,false,410);
+            for (int i=0;i<6;i++) rect(277,235+32*i,646,1,MUTED,0);
+            int last = 350;
+            int points = (int)(Math.min(1,progress*1.6)*161);
+            g.setColor(new Color(0x7be7ca));
+            g.setStroke(new BasicStroke(4));
+            for (int i=1;i<=points;i++) {
+                int y = (int)(350-0.44*i-31*Math.sin(i*0.12)-13*Math.sin(i*0.34));
+                g.drawLine(277+4*i-4,last,277+4*i,y);
+                last = y;
+            }
+            g.setStroke(new BasicStroke(1));
+            text(points == 161 ? "校验完成" : "读取中…",800,198,18,MINT,false,130);
+        }
+        rect(0,600,1200,180,INK,0);
+        rect(0,600,1200,4,MUTED,0);
+        rect(0,600,(int)(400*(shot+progress)),4,GOLD,0);
+        String[] lines = ending
+                ? new String[]{"机房里，最后一盏故障灯熄灭了。", "屏幕上的曲线一点点延伸，直到最后一个采样点。",
+                        "“就是这条曲线！明天的演示有着落了。谢谢你。”"}
+                : new String[]{"傍晚，你正准备离开校园。口袋里的手机突然震了一下。", "离明早的实验演示，只剩一个晚上。",
+                        "昨晚的实验读数全不见了。去校门南边的实验室，问问教授吧。"};
+        if (ending && shot == 2) Portrait.draw(g,"professor",48,639,5);
+        int x = ending && shot == 2 ? 158 : 48;
+        text(ending && shot == 2 ? "教授" : LABELS.get(place),x,663,20,GOLD,false,360);
+        text(lines[shot],x,720,24,PAPER,false,915-x);
+        button("nextShot",shot < 2 ? "继续  空格" : ending ? "查看调查结果" : "进入校园",952,661,204,58,GOLD);
     }
 
     /** 绘制标题画面或通关总结。 */

@@ -109,6 +109,7 @@ final class SwingUI {
                         JOptionPane.showMessageDialog(frame, "姓名太长，请重新输入。");
                     } else {
                         start(new Game(name.isBlank() ? "小林" : name));
+                        panel.startFilm();
                     }
                 }
             }

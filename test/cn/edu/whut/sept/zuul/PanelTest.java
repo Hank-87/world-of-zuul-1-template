@@ -65,6 +65,8 @@ class PanelTest {
             assertTrue(panel.ending);
             assertTrue(panel.model.state.badges().contains("拾金不昧"));
             assertTrue(panel.model.state.badges().contains("维修能手"));
+            click(panel, "nextShot");
+            click(panel, "skipFilm");
             panel.ending = false;
             click(panel, "talk professor");
             assertFalse(panel.ending);
@@ -143,6 +145,23 @@ class PanelTest {
             String id = floor.get(6).id();
             click(p, "take "+id);
             assertEquals("bag", p.model.state.items().get(id));
+        });
+    }
+
+    @Test
+    void introCanAdvanceOrSkipWithoutChangingGame() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            var before = p.model.state;
+            p.startFilm();
+            click(p, "nextShot");
+            click(p, "nextShot");
+            click(p, "nextShot");
+            assertEquals(before, p.model.state);
+            p.startFilm();
+            click(p, "skipFilm");
+            click(p, "map:south");
+            assertEquals("lab", p.model.state.room());
         });
     }
 
