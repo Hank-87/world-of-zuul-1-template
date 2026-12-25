@@ -1,6 +1,6 @@
 # 消失的实验数据 · 玩法规格
 
-v0.3.0 可用命令为 go、back、look、map、take、drop、items、use、eat、talk、task、status、help 和 quit。输入 task 后照着 Next 后面的命令操作即可继续调查。图形界面和存读档仍待开发。
+v0.4.0 可用命令为 go、back、look、map、take、drop、items、use、eat、talk、task、status、save、load、help 和 quit。输入 task 后照着 Next 后面的命令操作即可继续调查。中文图形版直接点击黄色按钮执行提示。
 
 ## 一次完整调查
 
@@ -50,7 +50,7 @@ v0.3.0 可用命令为 go、back、look、map、take、drop、items、use、eat�
 | 任务 | `talk 角色`、`task`、`status` | 角色必须在场。status 显示姓名、位置、负重、成就 |
 | 会话 | `save 槽号`、`load 槽号`、`help`、`quit` | 槽号 1 至 3。覆盖和放弃未存进度前确认，取消不修改状态 |
 
-规划共 16 个命令名，其中 save、load 留到第六阶段。保留原版英文提示和帮助中的前三个命令顺序。缺参、额外参数或未知标识均给出用法，不改变状态。新局默认姓名为 Player，可在开始界面或启动参数中指定。命令行启动后直接进入校门，保持原有自动检查输入有效。
+共 16 个命令名，其中 save、load 由会话层处理。保留原版英文提示和帮助中的前三个命令顺序。缺参、额外参数或未知标识均给出用法，不改变状态。新局默认姓名为 Player，可在开始界面或启动参数中指定。命令行启动后直接进入校门，保持原有自动检查输入有效。
 
 ## 主线通关路线
 
