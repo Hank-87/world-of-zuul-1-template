@@ -27,11 +27,12 @@ class TaskTest {
 
     @Test
     void findsMovedDriveAndCard() {
+        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go south,talk professor,back,go east,go east,talk librarian,go north,take usb");
         follow("back,back,drop usb,back");
         assertTrue(run("task").contains("theater"));
         assertTrue(run("task").endsWith("go east"));
-        follow("go east,take usb,back,go south,go east,take card,back,drop card,go east");
+        follow("go east,take usb,back,go south,go east,back,drop card,go east");
         assertTrue(run("task").contains("lab"));
         assertTrue(run("task").endsWith("go west"));
     }
@@ -47,7 +48,8 @@ class TaskTest {
 
     @Test
     void ignoresUnneededCardAfterUnlock() {
-        follow("go south,talk professor,go east,take card,use card,drop card");
+        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
+        follow("go south,talk professor,go east,use card,drop card");
         follow("back,back,go east,go east,talk librarian,go north,take usb");
         assertTrue(run("task").contains("server"));
         assertEquals("Usage: task", run("task now"));

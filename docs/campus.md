@@ -61,6 +61,15 @@ v0.4.0 可用命令为 go、back、look、map、take、drop、items、use、eat�
 go south
 talk professor
 go north
+talk guard
+go west
+go south
+go south
+take whistle
+back
+back
+back
+talk guard
 go east
 go east
 talk librarian
@@ -71,7 +80,6 @@ back
 back
 go south
 go east
-take card
 use card
 go east
 use usb

@@ -8,12 +8,14 @@ class CampusRouteTest {
     @Test
     void allLocationsCanBeVisitedWithoutEatingCookie() {
         Game game = new Game("Lee", bound -> 0);
+        for (String line : "go west,go south,go south,take whistle,back,back,back,talk guard".split(",")) {
+            game.execute(Parser.parse(line));
+        }
         String route = "west south west east south east east east north south west west south east";
         for (String direction : route.split(" ")) {
             game.execute(Parser.parse("go " + direction));
         }
         assertTrue(game.locationDescription().contains("admin office"));
-        game.execute(Parser.parse("take card"));
         game.execute(Parser.parse("use card"));
         game.execute(Parser.parse("go east"));
         assertTrue(game.locationDescription().contains("server room"));

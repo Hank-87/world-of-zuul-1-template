@@ -25,7 +25,9 @@ record GameSnapshot(String name, String room, int capacity, Quest.Stage stage,
         history = List.copyOf(history);
         visited = Set.copyOf(visited);
         boolean eaten = "consumed".equals(items.get("cookie"));
-        if (name.isBlank() || stage == null || capacity != (eaten ? 12 : 10)
+        if ("guard".equals(items.get("card")) == "guard".equals(items.get("whistle"))
+                || (unlocked && "guard".equals(items.get("card")))
+                || name.isBlank() || stage == null || capacity != (eaten ? 12 : 10)
                 || !visited.contains("outside") || !visited.contains(room) || room.equals("portal")
                 || history.contains("portal") || !visited.containsAll(history)
                 || (!unlocked && (visited.contains("server") || !"server".equals(items.get("cable"))

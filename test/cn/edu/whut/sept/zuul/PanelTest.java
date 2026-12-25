@@ -42,8 +42,8 @@ class PanelTest {
             GameSnapshot initial = panel.model.state;
             click(panel, "task");
             assertEquals(initial, panel.model.game.snapshot());
-            for (String id : ("map:south,talk professor,back,go east,go east,talk librarian,"
-                    + "go north,take usb,back,back,back,go south,go east,take card,use card,"
+            for (String id : ("go west,go south,go south,take whistle,back,back,back,talk guard,map:south,talk professor,back,go east,go east,talk librarian,"
+                    + "go north,take usb,back,back,back,go south,go east,use card,"
                     + "go east,use usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
@@ -59,8 +59,8 @@ class PanelTest {
     @Test
     void crossInterfaceRoundTrip() throws Exception {
         SaveStore store = new SaveStore(temp.resolve("shared.db"));
-        String input = "go south,talk professor,back,go east,go east,talk librarian,go north,"
-                + "take usb,back,back,back,go south,go east,take card,save 1,quit";
+        String input = "go west,go south,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"
+                + "take usb,back,back,back,go south,go east,save 1,quit";
         new ConsoleUI(new Game("林"), new java.util.Scanner(input.replace(',', '\n')),
                 new java.io.PrintStream(java.io.OutputStream.nullOutputStream()), store).run();
         Game game = store.load(1);

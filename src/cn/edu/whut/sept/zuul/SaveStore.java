@@ -158,8 +158,10 @@ final class SaveStore {
                     items.put(r.getString(1), r.getString(2));
                 }
             }
+            boolean legacy;
             try (ResultSet r = s.executeQuery("SELECT version FROM campaign WHERE slot=" + slot)) {
-                if (!r.next()) {
+                legacy = !r.next();
+                if (legacy) {
                     if (items.size() != 15 || items.containsKey("whistle")
                             || items.containsKey("toolkit") || items.containsKey("fuse")) {
                         throw new SQLException("Incomplete legacy slot");
@@ -187,6 +189,13 @@ final class SaveStore {
             try (ResultSet r = s.executeQuery("SELECT * FROM save_slots WHERE slot=" + slot)) {
                 if (!r.next() || r.getInt("format_version") != 1) {
                     throw new SQLException("Empty slot or unsupported version");
+                }
+                if (legacy) {
+                    if ("office".equals(items.get("card")) && !r.getBoolean("unlocked")) {
+                        items.put("card", "guard");
+                    } else {
+                        items.put("whistle", "guard");
+                    }
                 }
                 return new GameSnapshot(r.getString("player_name"), r.getString("room"), r.getInt("capacity"),
                         Quest.Stage.valueOf(r.getString("quest").toUpperCase(Locale.ROOT)),

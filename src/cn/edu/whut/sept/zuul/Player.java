@@ -210,6 +210,7 @@ final class Player {
         var items = new java.util.TreeMap<String, String>();
         campus.locations().forEach((id, place) ->
                 place.floor().contents().forEach(item -> items.put(item.id(), id)));
+        campus.recordReserved(items);
         bag.contents().forEach(item -> items.put(item.id(), "bag"));
         if (capacity == 12) {
             items.put("cookie", "consumed");
@@ -243,5 +244,15 @@ final class Player {
      */
     java.util.List<Item> contents() {
         return bag.contents();
+    }
+
+    /**
+     * 用一枚铜哨换取等重的门禁卡。
+     * @param guard 保管清单
+     */
+    void exchange(Inventory guard) {
+        if (bag.transfer("whistle", guard)) {
+            guard.transfer("card", bag);
+        }
     }
 }

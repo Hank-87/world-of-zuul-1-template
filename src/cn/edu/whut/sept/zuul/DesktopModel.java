@@ -69,6 +69,7 @@ final class DesktopModel {
             case ACCEPTED -> "到图书馆，向管理员核实备份";
             case LOCATED -> !state.items().get("usb").equals("bag")
                     ? "找回备份 U 盘 · " + LABELS.get(state.items().get("usb"))
+                    : state.items().get("card").equals("guard") ? "帮校门保安找回铜哨，换取门禁卡"
                     : state.unlocked() ? "到机房使用 U 盘恢复实验数据"
                     : "用门禁卡开启机房 · " + (state.items().get("card").equals("bag")
                     ? "办公室" : LABELS.get(state.items().get("card")) + "取卡");
@@ -113,7 +114,10 @@ final class DesktopModel {
         String message = game.execute(Parser.parse(line)).message();
         state = game.snapshot();
         String feedback = switch (line) {
-            case "talk guard" -> "保安说，往南是实验室，向东穿过教室就到图书馆。";
+            case "talk guard" -> before.items().get("card").equals("guard")
+                    ? state.items().get("card").equals("bag") ? "保安收回了铜哨，把门禁卡交给你。请到办公室刷卡。"
+                    : "保安说，铜哨掉在体育馆了。找回来，我就把门禁卡借给你。"
+                    : "保安说，穿过实验室往东走，到办公室就能刷卡。";
             case "talk professor" -> switch (before.stage()) {
                 case NEW -> "教授说，昨晚的读数全没了！快去图书馆问问离线备份。";
                 case ACCEPTED -> "教授问，图书管理员找到昨晚的备份了吗？";
@@ -123,7 +127,7 @@ final class DesktopModel {
             };
             case "talk librarian" -> switch (state.stage()) {
                 case NEW -> "管理员说，先去实验室问问教授需要哪一份数据。";
-                case LOCATED -> "管理员说，U 盘存放在北面的档案室，办公室有机房门禁卡。";
+                case LOCATED -> "管理员说，U 盘存放在北面的档案室，门禁卡请找校门保安。";
                 default -> "管理员说，备份派上用场就好。";
             };
             case "use card" -> before.unlocked() ? "机房已经开门。" : state.unlocked()

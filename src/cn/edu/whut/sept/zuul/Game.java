@@ -185,7 +185,7 @@ public final class Game {
         if (npc == null || !npc.id.equals(command.getSecondWord())) {
             return CommandResult.reply("That person is not here. Try look.");
         }
-        return CommandResult.reply(quest.talk(npc, player));
+        return CommandResult.reply(npc == Npc.GUARD ? campus.guard(player) : quest.talk(npc, player));
     }
 
     /**

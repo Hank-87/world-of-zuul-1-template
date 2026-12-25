@@ -12,6 +12,8 @@ final class Campus {
     private final IntUnaryOperator choose;
     /** 刷卡后保持开启，直到本局结束。 */
     private boolean unlocked;
+    /** 暂不属于背包或地面的物品，例如保管中的门禁卡。 */
+    private final Inventory reserved = new Inventory();
 
     /**
      * 建立双向道路，异常实验室只有入口。
@@ -73,7 +75,7 @@ final class Campus {
         room("lab").floor().add(new Item("tripod", "A folding steel tripod.", 6));
         room("theater").floor().add(new Item("chalk", "A short stick of white chalk.", 1));
         room("pub").floor().add(new Item("mug", "A chipped campus mug.", 2));
-        room("office").floor().add(new Item("card", "A server room access card.", 1));
+        reserved.add(new Item("card", "A server room access card.", 1));
         room("office").floor().add(new Item("folder", "An empty project folder.", 2));
         room("library").floor().add(new Item("book", "A thick field guide.", 4));
         room("archive").floor().add(new Item("usb", "A drive marked OFFLINE BACKUP.", 1));
@@ -235,6 +237,8 @@ final class Campus {
      */
     void resume(GameSnapshot saved, Inventory bag) {
         Map<String, Item> catalog = new LinkedHashMap<>();
+        reserved.contents().forEach(item -> catalog.put(item.id(), item));
+        reserved.clear();
         for (Room room : rooms.values()) {
             room.floor().contents().forEach(item -> catalog.put(item.id(), item));
             room.floor().clear();
@@ -249,10 +253,45 @@ final class Campus {
                 bag.add(item);
             } else if (rooms.containsKey(owner) && !"portal".equals(owner)) {
                 room(owner).floor().add(item);
+            } else if ("guard".equals(owner) && ("card".equals(id) || "whistle".equals(id))) {
+                reserved.add(item);
             } else if (!("cookie".equals(id) && "consumed".equals(owner))) {
                 throw new IllegalArgumentException("Invalid item location");
             }
         });
         unlocked = saved.unlocked();
+    }
+
+    /**
+     * 获取由角色或设施保管的物品位置。
+     * @param items 快照中的物品位置表
+     */
+    void recordReserved(Map<String, String> items) {
+        reserved.contents().forEach(item -> items.put(item.id(), "guard"));
+    }
+
+    /**
+     * 在校门交换等重物品，首次交谈前捡到铜哨也有效。
+     * @param player 对话中的玩家
+     * @return 保安的答复
+     */
+    String guard(Player player) {
+        if (reserved.find("card") == null) {
+            return "Guard: The card reader is in the office south and east of here.";
+        }
+        if (!player.carries("whistle")) {
+            return "Guard: The lab is south. I lost my whistle near the gym. Bring it back for a card.";
+        }
+        player.exchange(reserved);
+        return "Guard: My whistle! Here is the access card. Use it in the office.";
+    }
+
+    /**
+     * 查询尚未发放的物品。
+     * @param id 物品标识
+     * @return 是否由角色或设施保管
+     */
+    boolean holds(String id) {
+        return reserved.find(id) != null;
     }
 }

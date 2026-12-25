@@ -23,9 +23,12 @@ class AccessTest {
 
     @Test
     void unlockingPersistsAfterDroppingCard() {
+        for (String line : "go west,go south,go south,take whistle,back,back,back,talk guard".split(",")) {
+            run(line);
+        }
         run("go south");
         run("go east");
-        run("take card");
+
         assertTrue(run("map").contains("Door: locked"));
         run("use card");
         assertTrue(run("items").contains("Bag (weight: 1)"));
@@ -38,9 +41,12 @@ class AccessTest {
 
     @Test
     void cannotOpenRemotelyOrWithoutCard() {
+        for (String line : "go west,go south,go south,take whistle,back,back,back,talk guard".split(",")) {
+            run(line);
+        }
         run("go south");
         run("go east");
-        run("take card");
+
         run("back");
         run("use card");
         run("go east");

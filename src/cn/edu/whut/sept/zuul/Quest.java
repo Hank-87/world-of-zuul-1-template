@@ -70,7 +70,7 @@ final class Quest {
             case ACCEPTED, LOCATED -> {
                 stage = Stage.LOCATED;
                 yield "Librarian: I logged the USB backup in the archive north of here. "
-                        + "The office has the server room card.";
+                        + "Ask the guard about the access card.";
             }
             case RESTORED, COMPLETE -> "Librarian: Glad the backup worked!";
         };
@@ -119,6 +119,10 @@ final class Quest {
             }
             case LOCATED -> {
                 boolean locked = campus.locked(campus.room("server"));
+                if (locked && campus.holds("card") && player.carries("usb")) {
+                    return player.carries("whistle") ? "Return the whistle to the guard at the gate."
+                            : "The guard lost a whistle. Look in " + campus.locate("whistle") + ".";
+                }
                 if (!player.carries("usb") || (locked && !player.carries("card"))) {
                     String item = player.carries("usb") ? "card" : "usb";
                     target = campus.locate(item);

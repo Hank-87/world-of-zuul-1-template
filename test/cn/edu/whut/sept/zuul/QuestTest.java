@@ -19,22 +19,24 @@ class QuestTest {
 
     @Test
     void canFinishWithoutCookieAndContinueOnlyOneCelebration() {
+        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go south,talk professor,go north,go east,go east,talk librarian,go north,take usb");
-        follow("back,back,back,go south,go east,take card,use card,go east");
+        follow("back,back,back,go south,go east,use card,go east");
         assertTrue(run("use usb").contains("Data restored"));
         assertTrue(run("use usb").contains("already restored"));
         follow("back,back");
         String ending = run("talk professor");
         assertTrue(ending.contains("Case closed"));
-        assertTrue(ending.contains("Visited: 7"));
+        assertTrue(ending.contains("Visited: 10"));
         assertFalse(run("talk professor").contains("Case closed"));
         assertTrue(run("go north").contains("main entrance"));
     }
 
     @Test
     void collectingEverythingEarlyCannotSkipConversation() {
+        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go east,go east,talk librarian,go north,take usb,back,back,back");
-        follow("go south,go east,take card,use card,go east");
+        follow("go south,go east,use card,go east");
         assertTrue(run("use usb").contains("professor"));
         follow("back,back,talk professor,talk professor,go east,go east");
         assertTrue(run("use usb").contains("librarian"));
@@ -46,8 +48,9 @@ class QuestTest {
 
     @Test
     void mustCarryDriveAtServer() {
+        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go south,talk professor,back,go east,go east,talk librarian");
-        follow("back,back,go south,go east,take card,use card,go east");
+        follow("back,back,go south,go east,use card,go east");
         assertTrue(run("use usb").contains("Take the USB"));
         follow("back,back");
         assertFalse(run("talk professor").contains("Case closed"));
