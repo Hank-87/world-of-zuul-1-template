@@ -105,8 +105,7 @@ final class SwingUI {
             case "settings" -> settings();
             case "log" -> {
                 GameSnapshot state = panel.model.state;
-                String badges = "校园向导  " + state.visited().size() + "/12     摄影搭档  "
-                        + (state.photo() ? "已解锁" : "未解锁");
+                String badges = "已获得成就 · " + state.badges();
                 JTextArea area = new JTextArea(badges + "\n\n" + String.join("\n\n", panel.model.log), 15, 36);
                 area.setLineWrap(true);
                 area.setEditable(false);
@@ -117,8 +116,8 @@ final class SwingUI {
             case "help" -> JOptionPane.showMessageDialog(frame,
                     "黄色按钮只显示调查线索，路线和物品由你选择。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
-                    + "拾取物品后，可在背包中使用门禁卡、U 盘或饼干。\n"
-                    + "点击名称查看用途，数字表示重量，点页码翻页。实验室里的相机和三脚架属于支线。\n"
+                    + "在机房备齐网线、保险丝和工具箱，使用工具箱完成维修。\n"
+                    + "点击名称查看用途，数字表示重量，点页码翻页。归还铜哨和修好服务器均可解锁成就。\n"
                     + "造访全部地点可解锁校园向导，同时携带两件摄影器材可解锁摄影搭档。\n"
                     + "游戏没有自动保存。退出前请使用右上角的存档按钮。",
                     "玩法帮助", JOptionPane.PLAIN_MESSAGE);

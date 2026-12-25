@@ -52,7 +52,7 @@ class TaskTest {
         follow("go west,go south,go south,take whistle,back,back,back,talk guard");
         follow("go south,talk professor,go east,use card,drop card");
         follow("back,back,go east,go east,talk librarian,go north,open 1842,take usb");
-        assertTrue(run("task").contains("server"));
+        assertTrue(run("task").contains("toolkit"));
         assertEquals("Usage: task", run("task now"));
     }
 }

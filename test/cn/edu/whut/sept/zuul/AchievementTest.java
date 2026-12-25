@@ -31,7 +31,7 @@ class AchievementTest {
 
     @Test
     void portalCanBeTheLastLocation() {
-        follow("go west,go south,go south,take whistle,back,back,back,talk guard");
+        follow("go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard");
         follow("go east,go east,go north,go south,go west,go west,go south,go east");
         follow("use card,go east,go west,go west,go north,go west,go south");
         follow("go west,go east,go south");
@@ -45,8 +45,8 @@ class AchievementTest {
     @Test
     void endingIncludesBadgesWithoutRequiringBoth() {
         follow("go west,take cookie,eat cookie,back,go south,talk professor,take tripod,take camera");
-        follow("drop all,back,go west,go south,go south,take whistle,back,back,back,talk guard,go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
-        follow("go south,go east,use card,go east,use usb,back,back");
+        follow("drop all,back,go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go east,go east,talk librarian,go north,open 1842,take usb,back,back,back");
+        follow("go south,go east,use card,go east,take cable,use toolkit,use usb,back,back");
         String ending = run("talk professor");
         assertTrue(ending.contains("Photo Partners"));
         assertFalse(ending.contains("Campus Guide"));

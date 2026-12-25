@@ -25,7 +25,10 @@ record GameSnapshot(String name, String room, int capacity, Quest.Stage stage,
         history = List.copyOf(history);
         visited = Set.copyOf(visited);
         boolean eaten = "consumed".equals(items.get("cookie"));
-        if ("guard".equals(items.get("card")) == "guard".equals(items.get("whistle"))
+        boolean fixed = "installed".equals(items.get("fuse"));
+        if (fixed != "installed".equals(items.get("cable"))
+                || (fixed && !visited.contains("server"))
+                || "guard".equals(items.get("card")) == "guard".equals(items.get("whistle"))
                 || (unlocked && "guard".equals(items.get("card")))
                 || name.isBlank() || stage == null || capacity != (eaten ? 12 : 10)
                 || !visited.contains("outside") || !visited.contains(room) || room.equals("portal")
@@ -33,8 +36,21 @@ record GameSnapshot(String name, String room, int capacity, Quest.Stage stage,
                 || (!unlocked && (visited.contains("server") || !"server".equals(items.get("cable"))
                 || items.entrySet().stream().anyMatch(e -> e.getValue().equals("server") && !e.getKey().equals("cable"))))
                 || (photo && !eaten) || (stage.ordinal() >= Quest.Stage.RESTORED.ordinal()
-                && !visited.contains("server"))) {
+                && (!visited.contains("server") || !fixed || "cabinet".equals(items.get("usb"))))) {
             throw new IllegalArgumentException("Invalid game state");
         }
+    }
+
+    /**
+     * 四项成就按同一顺序展示在日志和通关页。
+     * @return 中文成就名
+     */
+    String badges() {
+        var names = new java.util.ArrayList<String>();
+        if ("guard".equals(items.get("whistle"))) names.add("拾金不昧");
+        if ("installed".equals(items.get("fuse"))) names.add("维修能手");
+        if (photo) names.add("摄影搭档");
+        if (visited.size() == 12) names.add("校园向导");
+        return names.isEmpty() ? "暂无" : String.join(" · ", names);
     }
 }

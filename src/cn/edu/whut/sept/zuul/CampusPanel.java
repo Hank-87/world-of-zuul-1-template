@@ -202,7 +202,7 @@ final class CampusPanel extends JPanel {
         if (ending) {
             GameSnapshot s = model.state;
             subtitle = "探索 " + s.visited().size() + " / 12 个地点    ·    成就 "
-                    + (s.photo() ? "摄影搭档  " : "") + (s.visited().size() == 12 ? "校园向导" : s.photo() ? "" : "暂无");
+                    + s.badges();
         }
         text(subtitle, 600, 599, 19, MINT, true, 950);
         button(ending ? "continue" : "new", ending ? "继续探索" : "开始调查", 334, 643, 252, 60, GOLD);
@@ -315,6 +315,10 @@ final class CampusPanel extends JPanel {
      */
     private void items(boolean bag, int y) {
         List<Item> all = model.game.visibleItems(bag);
+        if (bag) {
+            all = all.stream().sorted(Comparator.comparing(item ->
+                    !Set.of("card", "toolkit", "usb").contains(item.id()))).toList();
+        }
         int weight = all.stream().mapToInt(Item::weight).sum();
         rect(784, y, 392, bag ? 201 : 182, PAPER, 18);
         text(bag ? "我的背包" : "地面物品", 804, y + 32, 19, INK, false, 112);
@@ -342,7 +346,7 @@ final class CampusPanel extends JPanel {
             icon(id, 804, top + 6);
             text(LABELS.get(id) + "  ·  " + item.weight(), 836, top + 25, 17, INK, false, 138);
             buttons.put("info:" + id, new Rectangle(804, top, 171, 37));
-            if (bag && Set.of("usb", "card", "cookie").contains(id)) {
+            if (bag && Set.of("usb", "card", "cookie", "toolkit").contains(id)) {
                 button(id.equals("cookie") ? "eat cookie" : "use " + id,
                         id.equals("cookie") ? "食用" : "使用", 982, top, 80, 36, JADE);
             }

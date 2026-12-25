@@ -253,6 +253,8 @@ final class Campus {
                 bag.add(item);
             } else if (rooms.containsKey(owner) && !"portal".equals(owner)) {
                 room(owner).floor().add(item);
+            } else if ("installed".equals(owner) && (id.equals("fuse") || id.equals("cable"))) {
+                reserved.add(item);
             } else if ("cabinet".equals(owner) && id.equals("usb")) {
                 reserved.add(item);
             } else if ("guard".equals(owner) && ("card".equals(id) || "whistle".equals(id))) {
@@ -269,7 +271,11 @@ final class Campus {
      * @param items 快照中的物品位置表
      */
     void recordReserved(Map<String, String> items) {
-        reserved.contents().forEach(item -> items.put(item.id(), item.id().equals("usb") ? "cabinet" : "guard"));
+        reserved.contents().forEach(item -> items.put(item.id(), switch (item.id()) {
+            case "usb" -> "cabinet";
+            case "cable", "fuse" -> "installed";
+            default -> "guard";
+        }));
     }
 
     /**
@@ -285,7 +291,7 @@ final class Campus {
             return "Guard: The lab is south. I lost my whistle near the gym. Bring it back for a card.";
         }
         player.exchange(reserved);
-        return "Guard: My whistle! Here is the access card. Use it in the office.";
+        return "Guard: My whistle! Here is the access card. Use it in the office.\nUnlocked: Good Neighbor";
     }
 
     /**
@@ -321,5 +327,34 @@ final class Campus {
         }
         reserved.transfer("usb", player.room().floor());
         return "Cabinet opened. You can now take usb.";
+    }
+
+    /**
+     * 全部条件满足后一次安装两件零件，保留工具箱。
+     * @param player 操作人
+     * @return 缺少的条件或维修结果
+     */
+    String repair(Player player) {
+        if (player.room() != room("server")) {
+            return "Use the toolkit in the server room.";
+        }
+        if (holds("fuse")) {
+            return "The server is already repaired.";
+        }
+        for (String id : new String[]{"toolkit", "fuse", "cable"}) {
+            if (!player.carries(id)) {
+                return "Missing " + id + ". Check " + locate(id) + ".";
+            }
+        }
+        player.install(reserved);
+        return "Server online. Use the USB drive.\nUnlocked: Repair Expert";
+    }
+
+    /**
+     * 用实际物品归属判断两项支线成就。
+     * @return 已完成的委托和维修
+     */
+    String achievements() {
+        return (holds("whistle") ? " | Good Neighbor" : "") + (holds("fuse") ? " | Repair Expert" : "");
     }
 }

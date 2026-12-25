@@ -71,13 +71,31 @@ final class DesktopModel {
             case LOCATED -> state.items().get("usb").equals("cabinet") ? "找出停电时刻，打开档案室的密码柜"
                     : !state.items().get("usb").equals("bag")
                     ? "找回备份 U 盘 · " + LABELS.get(state.items().get("usb"))
-                    : state.items().get("card").equals("guard") ? "帮校门保安找回铜哨，换取门禁卡"
-                    : state.unlocked() ? "到机房使用 U 盘恢复实验数据"
+                    : state.items().get("card").equals("guard") ? (state.items().get("whistle").equals("bag") ? "回校门归还铜哨，换取门禁卡"
+                    : "寻找保安的铜哨 · " + LABELS.get(state.items().get("whistle")))
+                    : state.unlocked() ? repairGoal()
                     : "用门禁卡开启机房 · " + (state.items().get("card").equals("bag")
                     ? "办公室" : LABELS.get(state.items().get("card")) + "取卡");
             case RESTORED -> "回实验室向教授确认结果";
             case COMPLETE -> "实验数据已恢复，继续自由探索";
         };
+    }
+
+    /**
+     * 定位维修材料。全部拿齐后仍要由玩家决定何时操作。
+     * @return 下一项维修目标
+     */
+    private String repairGoal() {
+        if (state.items().get("fuse").equals("installed")) {
+            return "到机房使用 U 盘恢复实验数据";
+        }
+        for (String id : new String[]{"toolkit", "fuse", "cable"}) {
+            String owner = state.items().get(id);
+            if (!owner.equals("bag")) {
+                return "服务器离线 · 去" + LABELS.get(owner) + "找" + LABELS.get(id);
+            }
+        }
+        return "材料已齐，到机房使用工具箱";
     }
 
     /**
@@ -119,7 +137,7 @@ final class DesktopModel {
             case "open" -> !state.items().get("usb").equals("cabinet") ? "柜门打开了。取走备份 U 盘吧。"
                     : message.contains("garden") ? "先去花园和阶梯教室，找到两处停电记录。" : "时刻不对，请使用 24 小时制。";
             case "talk guard" -> before.items().get("card").equals("guard")
-                    ? state.items().get("card").equals("bag") ? "保安收回了铜哨，把门禁卡交给你。请到办公室刷卡。"
+                    ? state.items().get("card").equals("bag") ? "归还铜哨，获得门禁卡和「拾金不昧」成就。"
                     : "保安说，铜哨掉在体育馆了。找回来，我就把门禁卡借给你。"
                     : "保安说，穿过实验室往东走，到办公室就能刷卡。";
             case "talk professor" -> switch (before.stage()) {
@@ -136,6 +154,10 @@ final class DesktopModel {
             };
             case "use card" -> before.unlocked() ? "机房已经开门。" : state.unlocked()
                     ? "门禁已开启，向东可进入机房。" : "请到办公室的读卡器旁刷卡。";
+            case "use toolkit" -> !state.room().equals("server") ? "请在机房使用工具箱。"
+                    : before.items().get("fuse").equals("installed") ? "服务器已经修好。"
+                    : state.items().get("fuse").equals("installed") ? "服务器重新上线！获得成就 · 维修能手"
+                    : "还缺少维修材料。请备齐保险丝和网线。";
             case "use usb" -> state.stage() == Quest.Stage.COMPLETE || before.stage() == Quest.Stage.RESTORED
                     ? "数据已经恢复。" : state.stage() == Quest.Stage.RESTORED
                     ? "备份恢复成功，回实验室找教授。" : objective();

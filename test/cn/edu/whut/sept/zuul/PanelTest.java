@@ -42,9 +42,9 @@ class PanelTest {
             GameSnapshot initial = panel.model.state;
             click(panel, "task");
             assertEquals(initial, panel.model.game.snapshot());
-            for (String id : ("go west,go south,go south,take whistle,back,back,back,talk guard,map:south,talk professor,back,go east,go east,talk librarian,"
+            for (String id : ("go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,map:south,talk professor,back,go east,go east,talk librarian,"
                     + "go north,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,go south,go east,use card,"
-                    + "go east,use usb,back,back,talk professor").split(",")) {
+                    + "go east,take cable,use toolkit,use usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
             assertTrue(panel.ending);
@@ -59,7 +59,7 @@ class PanelTest {
     @Test
     void crossInterfaceRoundTrip() throws Exception {
         SaveStore store = new SaveStore(temp.resolve("shared.db"));
-        String input = "go west,go south,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"
+        String input = "go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"
                 + "open 1842,take usb,back,back,back,go south,go east,save 1,quit";
         new ConsoleUI(new Game("林"), new java.util.Scanner(input.replace(',', '\n')),
                 new java.io.PrintStream(java.io.OutputStream.nullOutputStream()), store).run();
@@ -69,6 +69,8 @@ class PanelTest {
             p.setSize(1200, 780);
             click(p, "use card");
             click(p, "go east");
+            click(p, "take cable");
+            click(p, "use toolkit");
             click(p, "use usb");
             assertEquals(Quest.Stage.RESTORED, p.model.state.stage());
         });

@@ -46,8 +46,9 @@ public final class Game {
                 c.hasSecondWord() ? "Usage: map" : campus.map(player)));
         commands.register("use", c -> itemAction(c, id -> switch (id) {
             case "card" -> campus.unlock(player);
+            case "toolkit" -> campus.repair(player);
             case "usb" -> quest.restore(player, campus);
-            default -> "Usage: use card | use usb";
+            default -> "Usage: use card | use toolkit | use usb";
         }));
         commands.register("eat", c -> itemAction(c, player::eat));
         commands.register("take", c -> itemAction(c, player::take));
@@ -60,7 +61,7 @@ public final class Game {
         commands.register("talk", this::talk);
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
-                c.hasSecondWord() ? "Usage: status" : player.status()));
+                c.hasSecondWord() ? "Usage: status" : player.status() + campus.achievements()));
     }
 
     /** 使用标准输入和输出启动命令行界面。 */
@@ -105,7 +106,7 @@ public final class Game {
                 + "\nSave or resume: save 1 or load 1 (slots 1-3)."
                 + "\nMove: go north, go east, go south, go west. Type back to retrace a step."
                 + "\nTry: look, take camera, items, drop camera or drop all."
-                + "\nUse: eat cookie to raise your limit, use card in the office."
+                + "\nUse: eat cookie to raise your limit, use card in the office, use toolkit with cable and fuse in the server room."
                 + "\nTalk: talk guard at the gate, talk professor in the lab or talk librarian in the library."
                 + "\nArchive: open HHMM with the outage time. Check: task for clues, map for routes, status for your load and progress.");
     }
@@ -192,7 +193,9 @@ public final class Game {
         if (npc == null || !npc.id.equals(command.getSecondWord())) {
             return CommandResult.reply("That person is not here. Try look.");
         }
-        return CommandResult.reply(npc == Npc.GUARD ? campus.guard(player) : quest.talk(npc, player));
+        boolean closing = npc == Npc.PROFESSOR && quest.stage() == Quest.Stage.RESTORED;
+        String response = npc == Npc.GUARD ? campus.guard(player) : quest.talk(npc, player);
+        return CommandResult.reply(closing ? response + campus.achievements() : response);
     }
 
     /**

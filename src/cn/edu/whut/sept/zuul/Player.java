@@ -255,4 +255,13 @@ final class Player {
             guard.transfer("card", bag);
         }
     }
+
+    /**
+     * 由机房在校验所有零件后调用。
+     * @param installed 已安装的零件
+     */
+    void install(Inventory installed) {
+        bag.transfer("fuse", installed);
+        bag.transfer("cable", installed);
+    }
 }

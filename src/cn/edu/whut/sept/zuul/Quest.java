@@ -95,6 +95,9 @@ final class Quest {
         if (player.room() != campus.room("server")) {
             return "Use the USB drive in the server room.";
         }
+        if (!campus.holds("fuse")) {
+            return "Repair the server first. Use toolkit with the fuse and cable.";
+        }
         stage = Stage.RESTORED;
         return "Data restored. Return to the lab and talk professor.";
     }
@@ -139,6 +142,14 @@ final class Quest {
                 } else {
                     target = locked ? "office" : "server";
                     action = locked ? "use card" : "use usb";
+                    if (!locked && !campus.holds("fuse")) {
+                        for (String id : new String[]{"toolkit", "fuse", "cable"}) {
+                            if (!player.carries(id)) {
+                                return "Server offline. Find " + id + " in " + campus.locate(id) + ".";
+                            }
+                        }
+                        action = "use toolkit";
+                    }
                 }
             }
             case COMPLETE -> {

@@ -191,6 +191,10 @@ final class SaveStore {
                     throw new SQLException("Empty slot or unsupported version");
                 }
                 if (legacy) {
+                    if (r.getString("quest").matches("restored|complete")) {
+                        items.put("fuse", "installed");
+                        items.put("cable", "installed");
+                    }
                     if ("archive".equals(items.get("usb")) && !r.getString("quest").matches("restored|complete")) {
                         items.put("usb", "cabinet");
                     }

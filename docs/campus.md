@@ -60,10 +60,14 @@ v0.4.0 可用命令为 go、back、look、map、take、drop、items、use、eat�
 ```text
 go south
 talk professor
-go north
+back
 talk guard
 go west
+take fuse
 go south
+go west
+take toolkit
+back
 go south
 take whistle
 back
@@ -83,6 +87,8 @@ go south
 go east
 use card
 go east
+take cable
+use toolkit
 use usb
 back
 back
