@@ -644,32 +644,36 @@ final class CampusPanel extends JPanel {
         rect(848, 76, 340, 256, INK, 10);
         text("校园地图", 865, 107, 19, GOLD, false, 120);
         if (!model.state.history().isEmpty()) button("back", "原路返回", 1066, 84, 107, 32, MINT);
+        var labels = model.discoveredMap();
         Map<String, Point> points = new LinkedHashMap<>();
         for (int row = 0; row < GRID.length; row++) {
             for (int col = 0; col < GRID[row].length; col++) {
-                if (!GRID[row][col].isEmpty()) points.put(GRID[row][col], new Point(890+64*col, 144+49*row));
+                String room = GRID[row][col];
+                if (labels.containsKey(room)) points.put(room, new Point(890+64*col, 144+49*row));
             }
         }
         Stroke saved = g.getStroke();
         g.setStroke(new BasicStroke(3));
         g.setColor(new Color(0x66878d));
-        for (var e : points.entrySet()) {
-            for (String dir : List.of("east", "south")) {
-                Point to = points.get(model.exit(e.getKey(), dir));
-                if (to != null) g.drawLine(e.getValue().x, e.getValue().y, to.x, to.y);
+        for (String room : model.state.visited()) {
+            Point from = points.get(room);
+            for (String dir : List.of("north", "east", "south", "west")) {
+                Point to = points.get(model.exit(room, dir));
+                if (to != null) g.drawLine(from.x, from.y, to.x, to.y);
             }
         }
         g.setStroke(saved);
-        text("浅绿可达  ·  点击移动", 866, 149, 15, MINT, false, 208);
+        text("浅绿可走  ·  ? 待探索", 866, 149, 15, MINT, false, 208);
         points.forEach((id, p) -> {
             boolean here = id.equals(model.state.room());
             boolean seen = model.state.visited().contains(id);
-            String name = id.equals("portal") ? "传送" : LABELS.get(id);
+            String name = labels.get(id);
             boolean locked = id.equals("server") && !model.state.unlocked();
             Color fill = here ? GOLD : seen ? new Color(0x35616a) : new Color(0x283f52);
             for (String dir : List.of("north", "east", "south", "west")) {
                 if (id.equals(model.exit(model.state.room(), dir))) {
                     buttons.put("map:" + dir, new Rectangle(p.x-29, p.y-17, 58, 34));
+                    if (!seen) name = LABELS.get(dir) + " ?";
                     fill = hover.equals("map:"+dir) ? PAPER : MINT;
                 }
             }
@@ -679,7 +683,7 @@ final class CampusPanel extends JPanel {
             }
             rect(p.x-29, p.y-17, 58, 34, fill, 8);
             Color ink = here || fill == MINT || fill == PAPER ? INK : seen ? PAPER : new Color(0xacc0c4);
-            text(name, p.x, p.y+6, 15, ink, true, 54);
+            text(name, p.x, p.y+6, seen ? 15 : 17, ink, true, 54);
             if (seen && !here) rect(p.x-6, p.y+13, 12, 2, fill == MINT || fill == PAPER ? JADE : GOLD, 0);
             if (locked) {
                 rect(p.x+16, p.y-21, 10, 12, GOLD, 8);

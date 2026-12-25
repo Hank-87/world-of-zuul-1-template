@@ -34,7 +34,7 @@ final class DesktopModel {
     DesktopModel(Game game) {
         this.game = game;
         state = game.snapshot();
-        log.add("点击地图上的浅绿地点移动，点击场景中的人物交谈。");
+        log.add("点击浅绿问号探索新地点。去过的地方会留在地图上。");
     }
 
     /** 只展示线索，不执行任务动作。 */
@@ -69,6 +69,22 @@ final class DesktopModel {
     String exit(String from, String direction) {
         Room destination = game.world().room(from).getExit(direction);
         return destination == null ? "" : game.world().id(destination);
+    }
+
+    /**
+     * 仅从已到访地点向外查看一步。走过的路和见过的出口在回退后仍保留。
+     * @return 地点标识与已知名称，未知出口以问号标记
+     */
+    Map<String,String> discoveredMap() {
+        Map<String,String> labels = new java.util.HashMap<>();
+        for (String room : state.visited()) {
+            labels.put(room, room.equals("portal") ? "传送" : LABELS.get(room));
+            for (String direction : List.of("north","east","south","west")) {
+                String next = exit(room,direction);
+                if (!next.isEmpty()) labels.putIfAbsent(next,"?");
+            }
+        }
+        return labels;
     }
 
     /**

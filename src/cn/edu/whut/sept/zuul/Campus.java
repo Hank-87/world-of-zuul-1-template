@@ -136,20 +136,21 @@ final class Campus {
      * @return 各方向对应的目的地和门禁状态
      */
     String map(Player player) {
-        StringBuilder text = new StringBuilder("@ here   + visited   - unexplored   Door: ")
-                .append(unlocked ? "open" : "locked");
+        StringBuilder text = new StringBuilder("@ here   + visited   ? unexplored");
+        if (player.hasVisited(room("office"))) text.append(unlocked ? "   Door: open" : "   Door: locked");
         text.append("\nRoom           North       East        South       West");
         Map<Room, String> ids = new java.util.HashMap<>();
         rooms.forEach((id, room) -> ids.put(room, id));
         rooms.forEach((id, place) -> {
-            String mark = place == player.room() ? "@" : player.hasVisited(place) ? "+" : "-";
+            if (!player.hasVisited(place)) return;
+            String mark = place == player.room() ? "@" : "+";
             text.append(String.format("%n%-15s", mark + id));
             if (place == room("portal")) {
-                text.append("Random transfer to outside, theater or garden");
+                text.append("Random transfer");
             } else {
                 for (String direction : new String[]{"north", "east", "south", "west"}) {
                     Room destination = place.getExit(direction);
-                    String label = ids.getOrDefault(destination, ".");
+                    String label = destination == null ? "." : player.hasVisited(destination) ? ids.get(destination) : "?";
                     text.append(String.format("%-12s", locked(destination) ? label + "[X]" : label));
                 }
             }

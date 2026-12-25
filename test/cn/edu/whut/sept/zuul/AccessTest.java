@@ -56,12 +56,31 @@ class AccessTest {
     }
 
     @Test
+    void mapHidesUnseenRoomsAndLockedDestinations() {
+        String start = run("map");
+        assertTrue(start.contains("@outside"));
+        assertFalse(start.contains("theater"));
+        assertFalse(start.contains("Door:"));
+        assertFalse(start.contains("portal"));
+        run("go south");
+        run("go east");
+        run("go east");
+        assertTrue(run("map").contains("?[X]"));
+        assertFalse(run("map").contains("server"));
+    }
+
+    @Test
     void mapDistinguishesVisitsFromCurrentPosition() {
         run("go east");
         String map = run("map");
         assertTrue(map.contains("@theater"));
         assertTrue(map.contains("+outside"));
-        assertTrue(map.contains("-library"));
+        assertFalse(map.contains("library"));
+        assertTrue(map.contains("?"));
+        run("go east");
+        assertTrue(run("map").contains("@library"));
+        run("back");
+        assertTrue(run("map").contains("+library"));
         assertTrue(run("back").contains("main entrance"));
     }
 }
