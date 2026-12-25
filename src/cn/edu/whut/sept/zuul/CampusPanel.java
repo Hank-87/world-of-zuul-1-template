@@ -49,6 +49,8 @@ final class CampusPanel extends JPanel {
     private final Map<String, BufferedImage> scenes = new HashMap<>();
     /** 点击格子选中的物品。 */
     private String selected = "";
+    /** 逐字对话起点，零表示显示完整内容。 */
+    private long spoken;
     /** 最近一次对话的角色。 */
     private String speaker = "";
     /** 档案柜打开输入面板。 */
@@ -146,6 +148,7 @@ final class CampusPanel extends JPanel {
         String line = key.startsWith("map:") ? "go " + key.substring(4) : key;
         boolean complete = model.state.stage() == Quest.Stage.COMPLETE;
         speaker = line.startsWith("talk ") ? line.substring(5) : "";
+        spoken = motion && isShowing() && !speaker.isEmpty() ? System.nanoTime() : 0;
         GameSnapshot before = model.state;
         model.act(line);
         entered = 0;
@@ -186,7 +189,10 @@ final class CampusPanel extends JPanel {
         if (busy || !buttons.containsKey(key)) {
             return;
         }
-        if (key.startsWith("slot:")) {
+        if (key.equals("skip")) {
+            spoken = 0;
+            refresh();
+        } else if (key.startsWith("slot:")) {
             selected = key.substring(5);
             refresh();
         } else if (key.equals("cabinet")) {
@@ -251,7 +257,7 @@ final class CampusPanel extends JPanel {
         buttons.clear();
         if (active != model) {
             active = model;
-            entered = until = 0;
+            entered = until = spoken = 0;
             typing = false;
             speaker = selected = digits = hover = "";
             Arrays.fill(pages, 0);
@@ -331,7 +337,7 @@ final class CampusPanel extends JPanel {
      */
     void setMotion(boolean enabled) {
         motion = enabled;
-        entered = until = 0;
+        entered = until = spoken = 0;
         if (enabled && isDisplayable()) pulse.start();
         else pulse.stop();
         repaint();
@@ -397,6 +403,7 @@ final class CampusPanel extends JPanel {
         if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
             button("cabinet", typing ? "收起键盘" : "检查档案柜", 348, 153, 156, 40, GOLD);
             if (typing) keypad(s);
+            else buttons.put("cabinet", new Rectangle(345, 153, 161, 266));
         } else if (s.room().equals("server")) {
             boolean fixed = "installed".equals(s.items().get("fuse"));
             rect(126, 138, 596, 44, INK, 8);
@@ -422,14 +429,16 @@ final class CampusPanel extends JPanel {
      */
     private void device(String id, String title, int x, int y) {
         boolean ready = "bag".equals(model.state.items().get(id));
-        button("device:" + id, ready ? title : "需要" + LABELS.get(id), x, y, 153, 42, ready ? GOLD : MINT);
+        String key = "device:" + id;
+        button(key, ready ? title : "需要" + LABELS.get(id), x, y, 153, 42, ready ? GOLD : MINT);
+        buttons.put(key, new Rectangle(x-10, y-38, 173, 117));
     }
 
     /** 物品按房间归属绘制，丢下的物品也可以再次拾取。 */
     private void pickups() {
         List<Item> floor = model.game.visibleItems(false);
         int page = pages[0] % Math.max(1, (floor.size()+5)/6);
-        if (floor.size() > 6) button("page0", "更多物品 >", 672, 142, 140, 38, PAPER);
+        if (floor.size() > 6) button("page0", "更多物品 >", 372, 438, 140, 38, PAPER);
         int[] anchors = model.state.room().equals("outside")
                 ? new int[]{336, 538, 134, 437, 235, 33}
                 : new int[]{388, 592, 184, 490, 694, 286};
@@ -490,6 +499,7 @@ final class CampusPanel extends JPanel {
             rect(p.x-29, p.y-17, 58, 34, fill, 8);
             Color ink = here || fill == MINT || fill == PAPER ? INK : seen ? PAPER : new Color(0xacc0c4);
             text(name, p.x, p.y+6, 15, ink, true, 54);
+            if (seen && !here) rect(p.x-6, p.y+13, 12, 2, fill == MINT || fill == PAPER ? JADE : GOLD, 0);
             if (locked) {
                 rect(p.x+16, p.y-21, 10, 12, GOLD, 8);
                 rect(p.x+18, p.y-19, 6, 7, INK, 5);
@@ -559,6 +569,14 @@ final class CampusPanel extends JPanel {
         text(speaker.isEmpty() ? "调查记录" : LABELS.get(speaker), x, 658, 19, GOLD, false, 220);
         String line = model.log.getFirst();
         if (!speaker.isEmpty()) line = line.replaceFirst("^" + LABELS.get(speaker) + "[说问]，", "");
+        if (!speaker.isEmpty() && spoken != 0) {
+            long count = 1 + (System.nanoTime()-spoken)/42000000L;
+            if (count < line.length()) {
+                line = line.substring(0, (int)count);
+                buttons.put("skip", new Rectangle(12,616,824,152));
+                text("点击显示全文", 726, 655, 15, MINT, true, 175);
+            }
+        }
         text(line, x, 704, 20, PAPER, false, 807-x);
         if (model.log.size()>1) text(model.log.get(1), x, 743, 16, new Color(0xa0b9c1), false, 807-x);
     }

@@ -121,6 +121,32 @@ class PanelTest {
     }
 
     @Test
+    void crowdedRoomAtMinimumSizeHasNoOverlappingTargets() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game("小林", n -> 0));
+            p.setSize(760, 520);
+            for (String line : ("go west,take fuse,take mug,go south,take leaf,go west,take lamp,"
+                    + "take pen,take toolkit,back,back,back,go east,drop all").split(",")) p.perform(line);
+            var floor = p.model.game.visibleItems(false);
+            assertTrue(floor.size() > 6);
+            click(p, "page0");
+            var g = new BufferedImage(760,520,BufferedImage.TYPE_INT_RGB).createGraphics();
+            p.paint(g);
+            g.dispose();
+            for (var a : p.buttons.entrySet()) {
+                for (var b : p.buttons.entrySet()) {
+                    if (!a.getKey().equals(b.getKey())) {
+                        assertFalse(a.getValue().intersects(b.getValue()), a.getKey()+" / "+b.getKey());
+                    }
+                }
+            }
+            String id = floor.get(6).id();
+            click(p, "take "+id);
+            assertEquals("bag", p.model.state.items().get(id));
+        });
+    }
+
+    @Test
     void crossInterfaceRoundTrip() throws Exception {
         SaveStore store = new SaveStore(temp.resolve("shared.db"));
         String input = "go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"
