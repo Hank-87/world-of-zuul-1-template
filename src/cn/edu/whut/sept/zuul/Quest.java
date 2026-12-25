@@ -32,7 +32,7 @@ final class Quest {
     String talk(Npc npc, Player player, Campus campus) {
         return switch (npc) {
             case GUARD -> campus.guard(player);
-            case PROFESSOR -> professor(player);
+            case PROFESSOR -> professor(player, campus);
             case LIBRARIAN -> librarian();
         };
     }
@@ -40,9 +40,10 @@ final class Quest {
     /**
      * 教授负责委托与最终确认。重复交谈不再次结算。
      * @param player 当前玩家
+     * @param campus 提供事件成就
      * @return 对话内容
      */
-    private String professor(Player player) {
+    private String professor(Player player, Campus campus) {
         return switch (stage) {
             case NEW -> {
                 stage = Stage.ACCEPTED;
@@ -54,7 +55,7 @@ final class Quest {
             case RESTORED -> {
                 stage = Stage.COMPLETE;
                 yield "Professor: The graph is back! Even the last reading is here. Thank you.\n"
-                        + "Case closed: The Missing Experiment Data\n" + player.status()
+                        + "Case closed: The Missing Experiment Data\n" + player.status(campus.achievements())
                         + "\nYou can keep exploring or type quit.";
             }
             case COMPLETE -> "Professor: The demo went well. Thanks for your help!";

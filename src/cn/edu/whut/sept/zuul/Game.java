@@ -61,7 +61,7 @@ public final class Game {
         commands.register("talk", this::talk);
         commands.register("back", this::back);
         commands.register("status", c -> CommandResult.reply(
-                c.hasSecondWord() ? "Usage: status" : player.status() + campus.achievements()));
+                c.hasSecondWord() ? "Usage: status" : player.status(campus.achievements())));
     }
 
     /** 使用标准输入和输出启动命令行界面。 */
@@ -193,9 +193,7 @@ public final class Game {
         if (npc == null || !npc.id.equals(command.getSecondWord())) {
             return CommandResult.reply("That person is not here. Try look.");
         }
-        boolean closing = npc == Npc.PROFESSOR && quest.stage() == Quest.Stage.RESTORED;
-        String response = quest.talk(npc, player, campus);
-        return CommandResult.reply(closing ? response + campus.achievements() : response);
+        return CommandResult.reply(quest.talk(npc, player, campus));
     }
 
     /**

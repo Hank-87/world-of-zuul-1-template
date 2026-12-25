@@ -354,7 +354,10 @@ final class Campus {
      * 用实际物品归属判断两项支线成就。
      * @return 已完成的委托和维修
      */
-    String achievements() {
-        return (holds("whistle") ? " | Good Neighbor" : "") + (holds("fuse") ? " | Repair Expert" : "");
+    java.util.List<String> achievements() {
+        java.util.List<String> earned = new java.util.ArrayList<>();
+        if (holds("whistle")) earned.add("Good Neighbor");
+        if (holds("fuse")) earned.add("Repair Expert");
+        return earned;
     }
 }

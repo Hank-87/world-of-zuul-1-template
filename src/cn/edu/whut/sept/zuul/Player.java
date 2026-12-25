@@ -72,9 +72,18 @@ final class Player {
      * @return 当前状态
      */
     String status() {
+        return status(java.util.List.of());
+    }
+
+    /**
+     * 合并玩家和校园事件的成就。
+     * @param events 已获得的事件成就
+     * @return 当前状态
+     */
+    String status(java.util.List<String> events) {
         return name + " | " + room.getShortDescription() + " | Visited: " + visited.size() + "/" + roomCount
                 + " | Load: " + bag.weight() + "/" + capacity
-                + "\nBadges: " + badges();
+                + "\nBadges: " + badges(events);
     }
 
     /**
@@ -187,9 +196,10 @@ final class Player {
 
     /**
      * 汇总本局已获得的成就。
+     * @param events 校园事件成就
      * @return 成就名称，尚未取得时显示 none
      */
-    private String badges() {
+    private String badges(java.util.List<String> events) {
         java.util.List<String> earned = new java.util.ArrayList<>();
         if (exploredAll()) {
             earned.add("Campus Guide");
@@ -197,6 +207,7 @@ final class Player {
         if (photoBadge) {
             earned.add("Photo Partners");
         }
+        earned.addAll(events);
         return earned.isEmpty() ? "none" : String.join(", ", earned);
     }
 

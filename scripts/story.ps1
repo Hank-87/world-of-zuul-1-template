@@ -16,6 +16,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Game exited abnormally.' }
 $parts = ($lines -join "`n") -split '(?m)^> '
 if ($parts.Count -ne ($commands.Count + 1)) { throw 'Unexpected prompt count.' }
 if ($parts[$route.Count] -notmatch 'Case closed:' -or
+    $parts[$route.Count] -notmatch 'Badges: Good Neighbor, Repair Expert' -or
     ($parts -match 'Case closed:').Count -ne 1 -or
     $parts[-3] -notmatch 'Complete:' -or
     $parts[-2] -notmatch 'main entrance' -or
