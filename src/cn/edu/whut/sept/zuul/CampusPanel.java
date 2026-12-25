@@ -29,6 +29,20 @@ final class CampusPanel extends JPanel {
     boolean large;
     /** 正在读写磁盘时锁住游戏输入。 */
     boolean busy;
+    /** 低动态模式下不启动定时器。 */
+    boolean motion = true;
+    /** 动画只在面板显示期间更新。 */
+    private final javax.swing.Timer pulse = new javax.swing.Timer(65, e -> {
+        if (isShowing() && model != null && !ending && !busy) repaint();
+    });
+    /** 本次场景过渡的起始时刻。 */
+    private long entered;
+    /** 传送期间短暂显示异常实验室。 */
+    private boolean portal;
+    /** 拾取或成就提示。 */
+    private String toast = "";
+    /** 提示消失的时间。 */
+    private long until;
     /** 主窗口处理所有操作。 */
     private final Consumer<String> action;
     /** 每个地点只绘制一次原图。 */
@@ -132,7 +146,23 @@ final class CampusPanel extends JPanel {
         String line = key.startsWith("map:") ? "go " + key.substring(4) : key;
         boolean complete = model.state.stage() == Quest.Stage.COMPLETE;
         speaker = line.startsWith("talk ") ? line.substring(5) : "";
+        GameSnapshot before = model.state;
         model.act(line);
+        entered = 0;
+        if (motion && isShowing()) {
+            if (!model.state.room().equals(before.room())) {
+                entered = System.nanoTime();
+                portal = before.room().equals("gym") && line.equals("go east");
+            }
+            toast = "";
+            if (!before.badges().equals(model.state.badges())) {
+                toast = "解锁成就 · " + Arrays.stream(model.state.badges().split(" · "))
+                        .filter(b -> !before.badges().contains(b)).findFirst().orElse("");
+            } else if (line.startsWith("take ") && !model.state.equals(before)) {
+                toast = "已拾取 · " + LABELS.get(line.substring(5));
+            }
+            until = System.nanoTime() + 1700000000L;
+        }
         selected = "";
         if (!model.state.room().equals("archive") || !"cabinet".equals(model.state.items().get("usb"))) {
             typing = false;
@@ -221,6 +251,7 @@ final class CampusPanel extends JPanel {
         buttons.clear();
         if (active != model) {
             active = model;
+            entered = until = 0;
             typing = false;
             speaker = selected = digits = hover = "";
             Arrays.fill(pages, 0);
@@ -274,12 +305,79 @@ final class CampusPanel extends JPanel {
         scene(s.room(), 12, 76, 824, 528);
         rect(28, 92, 144, 42, INK, 6);
         text(LABELS.get(s.room()), 100, 121, 20, GOLD, true, 126);
+        ambient();
         actors();
         pickups();
+        overlay();
         map();
         mission();
         bag();
         dialogue();
+    }
+
+    @Override public void addNotify() {
+        super.addNotify();
+        if (motion) pulse.start();
+    }
+
+    @Override public void removeNotify() {
+        pulse.stop();
+        super.removeNotify();
+    }
+
+    /**
+     * 切换动效，关闭时立即结束过渡。
+     * @param enabled 是否启用
+     */
+    void setMotion(boolean enabled) {
+        motion = enabled;
+        entered = until = 0;
+        if (enabled && isDisplayable()) pulse.start();
+        else pulse.stop();
+        repaint();
+    }
+
+    /** 根据地点和维修状态绘制动态细节。 */
+    private void ambient() {
+        long tick = motion ? System.nanoTime()/65000000L : 0;
+        if (model.state.room().equals("garden") && motion) {
+            for (int i=0; i<17; i++) {
+                int x = 56 + i*45 + (int)(26*Math.sin(tick*0.08+i));
+                int y = 90 + Math.floorMod(tick*(2+i%3)+i*131, 481);
+                rect(x,y,9,4,GOLD,0);
+                rect(x+4,y-3,5,4,new Color(0xe17946),0);
+            }
+        } else if (model.state.room().equals("server")) {
+            boolean online = "installed".equals(model.state.items().get("fuse"));
+            for (int i=0; i<7; i++) {
+                int x = 96 + i*119;
+                if ((tick/6+i)%3 != 0 || !motion) {
+                    rect(x, 213, 11, 5, online ? new Color(0x69ffcc) : new Color(0xff704a), 0);
+                }
+            }
+        }
+    }
+
+    /** 使用单调时钟计算渐变，避免在事件线程等待。 */
+    private void overlay() {
+        if (!motion) return;
+        long now = System.nanoTime();
+        long ms = (now-entered)/1000000;
+        if (entered != 0 && ms < (portal ? 720 : 260)) {
+            if (portal) {
+                Composite saved = g.getComposite();
+                g.setComposite(AlphaComposite.SrcOver.derive(Math.min(1f,(720-ms)/350f)));
+                scene("portal",12,76,824,528);
+                g.setComposite(saved);
+            } else {
+                rect(12,76,824,528,new Color(14,24,40,(int)(160*(260-ms)/260)),0);
+            }
+        }
+        if (!toast.isEmpty() && now < until) {
+            int y = 94 + (int)Math.max(0, (until-now)/10000000-154);
+            rect(574,y,240,42,INK,8);
+            text(toast,694,y+28,17,GOLD,true,223);
+        }
     }
 
     /** 对话人物与设备使用场景坐标。 */
@@ -331,7 +429,7 @@ final class CampusPanel extends JPanel {
     private void pickups() {
         List<Item> floor = model.game.visibleItems(false);
         int page = pages[0] % Math.max(1, (floor.size()+5)/6);
-        if (floor.size() > 6) button("page0", "更多物品 >", 672, 94, 140, 38, PAPER);
+        if (floor.size() > 6) button("page0", "更多物品 >", 672, 142, 140, 38, PAPER);
         int[] anchors = model.state.room().equals("outside")
                 ? new int[]{336, 538, 134, 437, 235, 33}
                 : new int[]{388, 592, 184, 490, 694, 286};
@@ -384,6 +482,10 @@ final class CampusPanel extends JPanel {
                     buttons.put("map:" + dir, new Rectangle(p.x-29, p.y-17, 58, 34));
                     fill = hover.equals("map:"+dir) ? PAPER : MINT;
                 }
+            }
+            if (here && motion) {
+                int alpha = 94 + (int) (65 * Math.sin(System.nanoTime() / 330000000.0));
+                rect(p.x-32, p.y-21, 64, 42, new Color(255,202,104,alpha), 12);
             }
             rect(p.x-29, p.y-17, 58, 34, fill, 8);
             Color ink = here || fill == MINT || fill == PAPER ? INK : seen ? PAPER : new Color(0xacc0c4);

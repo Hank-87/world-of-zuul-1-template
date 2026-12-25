@@ -109,6 +109,18 @@ class PanelTest {
     }
 
     @Test
+    void portalReturnsToGymWithMotionDisabled() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            p.setMotion(false);
+            for (String key : "map:west,map:south,map:south,map:east".split(",")) click(p, key);
+            assertTrue(p.model.state.visited().contains("portal"));
+            click(p, "back");
+            assertEquals("gym", p.model.state.room());
+        });
+    }
+
+    @Test
     void crossInterfaceRoundTrip() throws Exception {
         SaveStore store = new SaveStore(temp.resolve("shared.db"));
         String input = "go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,go south,talk professor,back,go east,go east,talk librarian,go north,"

@@ -29,7 +29,7 @@ final class SwingUI {
         UIManager.put("OptionPane.noButtonText", "取消");
         UIManager.put("OptionPane.okButtonText", "确定");
         UIManager.put("OptionPane.cancelButtonText", "取消");
-        frame.setIconImage(new CampusArt("outside").image().getSubimage(160, 0, 80, 80));
+        frame.setIconImage(new CampusArt("outside").image().getSubimage(160, 48, 80, 80));
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent e) {
@@ -48,7 +48,11 @@ final class SwingUI {
     /** 启动后读取本机偏好，空白数据库使用标准字号。 */
     void show() {
         frame.setVisible(true);
-        background(() -> store.setting("font", null), value -> panel.large = "large".equals(value));
+        background(() -> Map.of("font", store.setting("font", null), "motion", store.setting("motion", null)),
+                prefs -> {
+                    panel.large = "large".equals(prefs.get("font"));
+                    panel.setMotion(!"off".equals(prefs.get("motion")));
+                });
     }
 
     /**
@@ -219,15 +223,21 @@ final class SwingUI {
     private void settings() {
         background(() -> store.setting("mode", null), preferred -> {
             JCheckBox large = new JCheckBox("放大游戏文字", panel.large);
+            JCheckBox motion = new JCheckBox("场景动效与提示动画", panel.motion);
             JCheckBox gui = new JCheckBox("自动模式下优先使用图形界面", !preferred.equals("cli"));
-            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, gui}, "显示设置",
+            if (JOptionPane.showConfirmDialog(frame, new Object[]{large, motion, gui}, "游戏设置",
                     JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+                boolean animate = motion.isSelected();
                 String size = large.isSelected() ? "large" : "normal";
                 String mode = gui.isSelected() ? "gui" : "cli";
                 background(() -> {
+                    store.setting("motion", animate ? "on" : "off");
                     store.setting("mode", mode);
                     return store.setting("font", size);
-                }, value -> panel.large = value.equals("large"));
+                }, value -> {
+                    panel.large = value.equals("large");
+                    panel.setMotion(animate);
+                });
             }
         });
     }
