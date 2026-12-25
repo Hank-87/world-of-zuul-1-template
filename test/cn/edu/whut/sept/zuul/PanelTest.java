@@ -24,6 +24,7 @@ class PanelTest {
         int y = (int) (panel.getHeight() / 2.0 + (button.getCenterY() - 390) * scale);
         panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_PRESSED, 0, 0, x, y,
                 1, false, MouseEvent.BUTTON1));
+        panel.tick(System.nanoTime()+1000000000L);
     }
 
     private CampusPanel panel(Game game) {
@@ -45,6 +46,7 @@ class PanelTest {
                 g.dispose();
                 assertFalse(p.buttons.keySet().stream().anyMatch(k -> k.startsWith("go ")));
                 p.getActionMap().get(key).actionPerformed(null);
+                p.tick(System.nanoTime()+1000000000L);
                 assertEquals(key.equals("DOWN") ? "lab" : "outside", p.model.state.room());
             }
         });
@@ -162,6 +164,30 @@ class PanelTest {
             click(p, "skipFilm");
             click(p, "map:south");
             assertEquals("lab", p.model.state.room());
+        });
+    }
+
+    @Test
+    void walkDefersTheCommandAndIgnoresRepeatedClicks() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            var g = new BufferedImage(936,700,BufferedImage.TYPE_INT_RGB).createGraphics();
+            p.paint(g);
+            p.activate("map:south");
+            p.activate("map:west");
+            assertEquals("outside",p.model.state.room());
+            p.tick(System.nanoTime()+1000000000L);
+            assertEquals("lab",p.model.state.room());
+            p.paint(g);
+            p.activate("take camera");
+            p.activate("take tripod");
+            assertEquals("lab",p.model.state.items().get("camera"));
+            p.tick(System.nanoTime()+1000000000L);
+            p.tick(System.nanoTime()+2000000000L);
+            assertEquals("bag",p.model.state.items().get("camera"));
+            assertEquals("lab",p.model.state.items().get("tripod"));
+            assertEquals(1,p.model.state.history().size());
+            g.dispose();
         });
     }
 

@@ -31,6 +31,8 @@ final class CampusPanel extends JPanel {
     boolean busy;
     /** 低动态模式下不启动定时器。 */
     boolean motion = true;
+    /** 玩家外观和当前的短距离行走。 */
+    private Student student = new Student();
     /** 演出中的镜头编号，负数表示正常游戏。 */
     private int shot = -1;
     /** 当前镜头的起点。 */
@@ -45,6 +47,12 @@ final class CampusPanel extends JPanel {
      * @param now 单调时钟纳秒数
      */
     void tick(long now) {
+        if (busy || active != model) return;
+        String arrived = student.advance(now);
+        if (!arrived.isEmpty()) {
+            if (arrived.startsWith("talk ")) student.left = !model.state.room().equals("outside");
+            dispatch(arrived);
+        }
         if (shot >= 0 && now - cut >= 4200000000L) nextShot(false);
         repaint();
     }
@@ -62,6 +70,7 @@ final class CampusPanel extends JPanel {
      */
     private void nextShot(boolean skip) {
         shot = skip || shot == 2 ? -1 : shot + 1;
+        if (shot < 0 && !ending && motion) student.arrive("north",System.nanoTime());
         cut = System.nanoTime();
         refresh();
     }
@@ -183,7 +192,13 @@ final class CampusPanel extends JPanel {
         speaker = line.startsWith("talk ") ? line.substring(5) : "";
         spoken = motion && isShowing() && !speaker.isEmpty() ? System.nanoTime() : 0;
         GameSnapshot before = model.state;
+        String direction = line.startsWith("go ") ? line.substring(3) : line.equals("back") ? returnDirection() : "";
         model.act(line);
+        if (motion && !before.room().equals(model.state.room())) {
+            student.arrive(direction, System.nanoTime());
+        } else if (line.startsWith("go ") && before.room().equals(model.state.room())) {
+            student = new Student();
+        }
         entered = 0;
         if (motion && isShowing()) {
             if (!model.state.room().equals(before.room())) {
@@ -220,9 +235,62 @@ final class CampusPanel extends JPanel {
      * @param key 控件标识
      */
     void activate(String key) {
-        if (busy || !buttons.containsKey(key)) {
+        if (busy || student.occupied() || !buttons.containsKey(key)) {
             return;
         }
+        if (motion && walkTo(key)) return;
+        dispatch(key);
+    }
+
+    /** 推算返回时的行走方向。
+     * @return 上一个房间相对当前位置的方向，传送返回时使用南侧入口 */
+    private String returnDirection() {
+        if (!model.state.history().isEmpty()) {
+            String previous = model.state.history().getLast();
+            for (String dir : List.of("north","east","south","west")) {
+                if (previous.equals(model.exit(model.state.room(),dir))) return dir;
+            }
+        }
+        return "south";
+    }
+
+    /**
+     * 根据按钮或出口计算脚底目标坐标，走到后再调用游戏逻辑。
+     * @param key 当前命令
+     * @return 是否需要等待到达
+     */
+    private boolean walkTo(String key) {
+        int x, y = 479;
+        if (key.startsWith("map:") || key.equals("back")) {
+            String direction = key.equals("back") ? returnDirection() : key.substring(4);
+            x = switch (direction) {
+                case "east" -> 819;
+                case "west" -> 24;
+                default -> 354;
+            };
+            if (direction.equals("north")) y = 331;
+            if (direction.equals("south")) y = 596;
+        } else if (key.startsWith("talk ")) {
+            x = model.state.room().equals("outside") ? 568 : 221;
+            y = 518;
+        } else if (key.startsWith("take ") || key.startsWith("device:") || key.equals("cabinet") && !typing) {
+            x = (int)buttons.get(key).getCenterX();
+            if (key.startsWith("take ")) {
+                x = Math.clamp(x, model.state.room().equals("outside") ? 52 : 195,
+                        model.state.room().equals("outside") ? 580 : 786);
+            } else {
+                x = key.equals("cabinet") ? 743 : x-74;
+            }
+        } else return false;
+        student.walk(key,x,y,System.nanoTime());
+        return true;
+    }
+
+    /**
+     * 在原地操作，或执行已经抵达目标的命令。
+     * @param key 控件标识
+     */
+    private void dispatch(String key) {
         if (key.equals("nextShot") || key.equals("skipFilm")) {
             nextShot(key.equals("skipFilm"));
         } else if (key.equals("skip")) {
@@ -293,6 +361,7 @@ final class CampusPanel extends JPanel {
         buttons.clear();
         if (active != model) {
             active = model;
+            student = new Student();
             entered = until = spoken = 0;
             typing = false;
             speaker = selected = digits = hover = "";
@@ -401,6 +470,7 @@ final class CampusPanel extends JPanel {
         rect(28, 92, 144, 42, INK, 6);
         text(LABELS.get(s.room()), 100, 121, 20, GOLD, true, 126);
         ambient();
+        student.draw(g,motion ? System.nanoTime() : 0);
         actors();
         pickups();
         overlay();
@@ -426,6 +496,7 @@ final class CampusPanel extends JPanel {
      */
     void setMotion(boolean enabled) {
         motion = enabled;
+        if (!enabled) student = new Student();
         entered = until = spoken = 0;
         if (enabled && isDisplayable()) pulse.start();
         else pulse.stop();
