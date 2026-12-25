@@ -36,15 +36,30 @@ class PanelTest {
     }
 
     @Test
+    void arrowsAndBackspaceUseMapTargets() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            for (String key : new String[]{"DOWN", "BACK_SPACE"}) {
+                var g = new BufferedImage(936, 700, BufferedImage.TYPE_INT_RGB).createGraphics();
+                p.paint(g);
+                g.dispose();
+                assertFalse(p.buttons.keySet().stream().anyMatch(k -> k.startsWith("go ")));
+                p.getActionMap().get(key).actionPerformed(null);
+                assertEquals(key.equals("DOWN") ? "lab" : "outside", p.model.state.room());
+            }
+        });
+    }
+
+    @Test
     void mouseOnlyWalkthroughAndContinue() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel panel = panel(new Game());
             GameSnapshot initial = panel.model.state;
             click(panel, "task");
             assertEquals(initial, panel.model.game.snapshot());
-            for (String id : ("go west,take fuse,go south,go west,take toolkit,back,go south,take whistle,back,back,back,talk guard,map:south,talk professor,back,go east,go east,talk librarian,"
-                    + "go north,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,go south,go east,use card,"
-                    + "go east,take cable,use toolkit,use usb,back,back,talk professor").split(",")) {
+            for (String id : ("map:west,take fuse,map:south,map:west,take toolkit,back,map:south,take whistle,back,back,back,talk guard,map:south,talk professor,back,map:east,map:east,talk librarian,"
+                    + "map:north,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,map:south,map:east,use card,"
+                    + "map:east,take cable,use toolkit,use usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
             assertTrue(panel.ending);
@@ -53,7 +68,7 @@ class PanelTest {
             panel.ending = false;
             click(panel, "talk professor");
             assertFalse(panel.ending);
-            click(panel, "go north");
+            click(panel, "map:north");
             assertEquals("outside", panel.model.state.room());
         });
     }
@@ -62,7 +77,7 @@ class PanelTest {
     void keypadAllowsCorrectionsAndNeverMovesPlayer() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel p = panel(new Game());
-            for (String line : "go west,go south,back,back,go east,go east,go north".split(",")) {
+            for (String line : "map:west,map:south,back,back,map:east,map:east,map:north".split(",")) {
                 click(p, line);
             }
             var before = p.model.state;
@@ -86,7 +101,7 @@ class PanelTest {
             CampusPanel p = panel(game);
             p.setSize(1200, 780);
             click(p, "use card");
-            click(p, "go east");
+            click(p, "map:east");
             click(p, "take cable");
             click(p, "use toolkit");
             click(p, "use usb");

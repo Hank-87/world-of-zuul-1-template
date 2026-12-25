@@ -84,10 +84,10 @@ final class CampusPanel extends JPanel {
             getActionMap().put(key, new AbstractAction() {
                 @Override public void actionPerformed(ActionEvent e) {
                     activate(switch (key) {
-                        case "UP" -> "go north";
-                        case "DOWN" -> "go south";
-                        case "LEFT" -> "go west";
-                        case "RIGHT" -> "go east";
+                        case "UP" -> "map:north";
+                        case "DOWN" -> "map:south";
+                        case "LEFT" -> "map:west";
+                        case "RIGHT" -> "map:east";
                         case "F1" -> "help";
                         default -> "back";
                     });
@@ -224,50 +224,37 @@ final class CampusPanel extends JPanel {
             button(parts[0], parts[1], x, 16, 77, 40, x == 927 ? GOLD : MINT);
             x += 85;
         }
-        scene(s.room(), 24, 94, 740, 296);
+        scene(s.room(), 24, 94, 740, 428);
         rect(39, 109, 145, 42, INK, 14);
         text(LABELS.get(s.room()), 111, 138, 20, PAPER, true, 128);
-        rect(24, 390, 740, 96, INK, 0);
-        text("当前任务", 47, 424, 16, GOLD, false, 118);
-        text(model.objective(), 47, 461, 22, PAPER, false, 445);
+        rect(24, 522, 740, 96, INK, 0);
+        text("当前任务", 47, 556, 16, GOLD, false, 118);
+        text(model.objective(), 47, 593, 22, PAPER, false, 445);
         if (s.stage() != Quest.Stage.COMPLETE) {
-            button("task", "任务提示", 501, 410, 241, 56, GOLD);
+            button("task", "任务提示", 633, 542, 241, 56, GOLD);
         } else {
-            button("summary", "查看通关记录", 501, 410, 241, 56, GOLD);
+            button("summary", "查看通关记录", 633, 542, 241, 56, GOLD);
         }
-        rect(24, 501, 740, 121, PAPER, 18);
-        text("调查记录", 45, 533, 18, JADE, false, 160);
-        text(model.log.getFirst(), 45, 569, 20, INK, false, 695);
+        rect(24, 633, 740, 121, PAPER, 18);
+        text("调查记录", 45, 665, 18, JADE, false, 160);
+        text(model.log.getFirst(), 45, 701, 20, INK, false, 695);
         if (model.log.size() > 1) {
-            text(model.log.get(1), 45, 601, 16, MUTED, false, 695);
-        }
-        rect(24, 638, 740, 119, PAPER, 18);
-        text("前往", 45, 671, 17, MUTED, false, 80);
-        if (!s.history().isEmpty()) {
-            button("back", "原路返回", 606, 651, 138, 33, MINT);
-        }
-        x = 43;
-        for (String dir : List.of("north", "east", "south", "west")) {
-            String dest = model.exit(s.room(), dir);
-            if (!dest.isEmpty()) {
-                button("go " + dir, LABELS.get(dir) + " · " + LABELS.get(dest), x, 693, 166, 48, JADE);
-                x += 176;
-            }
+            text(model.log.get(1), 45, 733, 16, MUTED, false, 695);
         }
         Npc npc = Npc.at(model.game.world(), model.game.world().room(s.room()));
         if (npc != null) {
-            button("talk " + npc.id, "与" + LABELS.get(npc.id) + "交谈", 564, 325, 182, 47, PAPER);
+            button("talk " + npc.id, "与" + LABELS.get(npc.id) + "交谈", 564, 457, 182, 47, PAPER);
         }
         if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
             keypad(s);
         } else if (s.room().equals("server")) {
             boolean fixed = "installed".equals(s.items().get("fuse"));
-            rect(42, 317, 704, 56, INK, 13);
-            text(fixed ? "服务器在线" : "等待维修", 63, 353, 18, GOLD, false, 121);
+            rect(42, 449, 704, 56, INK, 13);
+            text(fixed ? "服务器在线" : "等待维修", 63, 485, 18, GOLD, false, 121);
             int col = 203;
             for (String id : List.of("toolkit", "fuse", "cable", "usb")) {
                 boolean ready = "bag".equals(s.items().get(id)) || (fixed && !id.equals("usb"));
-                text((ready ? "● " : "○ ") + LABELS.get(id), col, 353, 17,
+                text((ready ? "● " : "○ ") + LABELS.get(id), col, 485, 17,
                         ready ? MINT : GOLD, false, 127);
                 col += 132;
             }
@@ -281,7 +268,9 @@ final class CampusPanel extends JPanel {
     private void map() {
         rect(784, 94, 392, 250, PAPER, 18);
         text("校园地图", 804, 128, 20, INK, false, 145);
-        text("点击相邻地点移动", 982, 128, 15, MUTED, false, 175);
+        if (!model.state.history().isEmpty()) {
+            button("back", "原路返回", 1040, 101, 116, 34, MINT);
+        }
         Map<String, Point> points = new LinkedHashMap<>();
         for (int row = 0; row < GRID.length; row++) {
             for (int col = 0; col < GRID[row].length; col++) {
@@ -300,7 +289,7 @@ final class CampusPanel extends JPanel {
                 }
             }
         }
-        text("● 当前位置    + 已到访", 805, 162, 15, JADE, false, 235);
+        text("点击相邻地点移动", 805, 162, 15, JADE, false, 235);
         points.forEach((id, p) -> {
             boolean here = id.equals(model.state.room());
             boolean seen = model.state.visited().contains(id);
