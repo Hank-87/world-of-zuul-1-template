@@ -1,0 +1,79 @@
+package cn.edu.whut.sept.zuul;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import javax.swing.SwingUtilities;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+
+/** 向离屏 Swing 面板派发真实坐标的鼠标事件，不占用用户的光标。 */
+class PanelTest {
+    @TempDir Path temp;
+
+    private void click(CampusPanel panel, String id) {
+        var image = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+        var graphics = image.createGraphics();
+        panel.paint(graphics);
+        graphics.dispose();
+        var button = panel.buttons.get(id);
+        assertNotNull(button, id);
+        double scale = Math.min(panel.getWidth() / 1200.0, panel.getHeight() / 780.0);
+        int x = (int) (panel.getWidth() / 2.0 + (button.getCenterX() - 600) * scale);
+        int y = (int) (panel.getHeight() / 2.0 + (button.getCenterY() - 390) * scale);
+        panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_PRESSED, 0, 0, x, y,
+                1, false, MouseEvent.BUTTON1));
+    }
+
+    private CampusPanel panel(Game game) {
+        CampusPanel[] ref = new CampusPanel[1];
+        ref[0] = new CampusPanel(key -> ref[0].perform(key));
+        ref[0].model = new DesktopModel(game);
+        ref[0].setSize(936, 700);
+        ref[0].large = true;
+        return ref[0];
+    }
+
+    @Test
+    void mouseOnlyWalkthroughAndContinue() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel panel = panel(new Game());
+            for (String id : ("map:south,talk professor,back,go east,go east,talk librarian,"
+                    + "go north,take usb,back,back,back,go south,go east,take card,use card,"
+                    + "go east,use usb,back,back,talk professor").split(",")) {
+                click(panel, id);
+            }
+            assertTrue(panel.ending);
+            panel.ending = false;
+            click(panel, "talk professor");
+            assertFalse(panel.ending);
+            click(panel, "go north");
+            assertEquals("outside", panel.model.state.room());
+        });
+    }
+
+    @Test
+    void crossInterfaceRoundTrip() throws Exception {
+        SaveStore store = new SaveStore(temp.resolve("shared.db"));
+        String input = "go south,talk professor,back,go east,go east,talk librarian,go north,"
+                + "take usb,back,back,back,go south,go east,take card,save 1,quit";
+        new ConsoleUI(new Game("林"), new java.util.Scanner(input.replace(',', '\n')),
+                new java.io.PrintStream(java.io.OutputStream.nullOutputStream()), store).run();
+        Game game = store.load(1);
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(game);
+            p.setSize(1200, 780);
+            click(p, "next");
+            click(p, "next");
+            click(p, "next");
+            assertEquals(Quest.Stage.RESTORED, p.model.state.stage());
+        });
+        store.save(2, game.snapshot());
+        var bytes = new java.io.ByteArrayOutputStream();
+        new ConsoleUI(new Game(), new java.util.Scanner("load 2\nback\nback\ntalk professor\nsave 3\nquit"),
+                new java.io.PrintStream(bytes), store).run();
+        assertTrue(bytes.toString().contains("Case closed"));
+        assertFalse(store.load(3).execute(Parser.parse("talk professor")).message().contains("Case closed"));
+    }
+}

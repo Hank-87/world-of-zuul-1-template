@@ -94,6 +94,19 @@ final class CampusPanel extends JPanel {
         }
     }
 
+    /**
+     * 接收地图、方向、物品和任务按钮触发的游戏命令。
+     * @param key 控件标识
+     */
+    void perform(String key) {
+        String line = key.equals("next") ? model.next()
+                : key.startsWith("map:") ? "go " + key.substring(4) : key;
+        boolean complete = model.state.stage() == Quest.Stage.COMPLETE;
+        model.act(line);
+        ending = !complete && model.state.stage() == Quest.Stage.COMPLETE;
+        refresh();
+    }
+
     /** 清除旧房间的按钮，防止连续点击执行过期命令。 */
     void refresh() {
         buttons.clear();
@@ -260,7 +273,7 @@ final class CampusPanel extends JPanel {
                 }
             }
         }
-        text("● 当前位置    ✓ 已到访", 805, 162, 15, JADE, false, 235);
+        text("● 当前位置    + 已到访", 805, 162, 15, JADE, false, 235);
         points.forEach((id, p) -> {
             boolean here = id.equals(model.state.room());
             boolean seen = model.state.visited().contains(id);
@@ -269,7 +282,7 @@ final class CampusPanel extends JPanel {
                 name = "机房·锁";
             }
             rect(p.x - 33, p.y - 17, 66, 34, here ? JADE : seen ? MINT : new Color(0xebe7d8), 11);
-            text((here ? "●" : seen ? "✓" : "") + name, p.x, p.y + 6, 15,
+            text((here ? "●" : seen ? "+" : "") + name, p.x, p.y + 6, 15,
                     here ? PAPER : INK, true, 61);
             for (String dir : List.of("north", "east", "south", "west")) {
                 if (id.equals(model.exit(model.state.room(), dir))) {

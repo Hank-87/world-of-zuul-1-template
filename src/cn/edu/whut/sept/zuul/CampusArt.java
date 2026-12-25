@@ -273,6 +273,10 @@ final class CampusArt {
             box(55, 87, 110, 4, 0x82c9ae);
         }
         box(23, 126, 356, 34, 0x493246);
+        for (int x = 33; x < 368; x += 68) {
+            box(x, 132, 61, 26, 0x684052);
+            box(x + 24, 136, 14, 3, 0xd89562);
+        }
         box(18, 117, 366, 12, 0xaf6951);
         box(18, 117, 366, 3, 0xffc486);
         if (server || room.equals("lab") || room.equals("office") || room.equals("dorm")) {
