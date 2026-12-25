@@ -232,6 +232,7 @@ class PanelTest {
             var noCable = p.model.state;
             click(p,"device:toolkit");
             assertEquals(noCable,p.model.state);
+            assertTrue(p.model.log.getFirst().contains("网线在机房"));
             click(p,"take cable");
             var before = p.model.state;
             click(p,"device:toolkit");

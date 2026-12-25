@@ -590,8 +590,9 @@ final class CampusPanel extends JPanel {
         Color fault = new Color(0xff9577);
         switch (s.room()) {
             case "outside" -> {
-                rect(621,216,177,32,INK,4);
-                text("校园值班室",710,239,16,GOLD,true,165);
+                rect(637,277,146,36,INK,3);
+                rect(641,281,138,2,GOLD,0);
+                text("校园值班室",710,304,16,GOLD,true,126);
             }
             case "gym" -> {
                 text("主队    08 : 06    客队",424,144,19,GOLD,true,191);

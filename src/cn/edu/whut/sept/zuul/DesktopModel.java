@@ -184,7 +184,7 @@ final class DesktopModel {
             case "use toolkit" -> !state.room().equals("server") ? "请在机房使用工具箱。"
                     : before.items().get("fuse").equals("installed") ? "服务器已经修好。"
                     : state.items().get("fuse").equals("installed") ? "服务器重新上线！获得成就 · 维修能手"
-                    : "还缺少维修材料。请备齐保险丝和网线。";
+                    : missingParts();
             case "use usb" -> state.stage() == Quest.Stage.COMPLETE || before.stage() == Quest.Stage.RESTORED
                     ? "数据已经恢复。" : state.stage() == Quest.Stage.RESTORED
                     ? "备份恢复成功，回实验室找教授。" : objective();
@@ -211,6 +211,18 @@ final class DesktopModel {
         if (log.size() > 100) {
             log.subList(100, log.size()).clear();
         }
+    }
+
+    /**
+     * 从当前物品归属给出提示，玩家移动过零件后仍能正确定位。
+     * @return 未携带的维修材料和位置
+     */
+    private String missingParts() {
+        var missing = List.of("toolkit","fuse","cable").stream()
+                .filter(id -> !"bag".equals(state.items().get(id)))
+                .map(id -> LABELS.get(id)+"在"+LABELS.get(state.items().get(id)))
+                .toList();
+        return "还缺少维修材料。" + String.join("，",missing) + "。";
     }
 
     /**
