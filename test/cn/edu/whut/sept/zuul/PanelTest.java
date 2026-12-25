@@ -58,8 +58,8 @@ class PanelTest {
             click(panel, "task");
             assertEquals(initial, panel.model.game.snapshot());
             for (String id : ("map:west,take fuse,map:south,map:west,take toolkit,back,map:south,take whistle,back,back,back,talk guard,map:south,talk professor,back,map:east,map:east,talk librarian,"
-                    + "map:north,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,map:south,map:east,use card,"
-                    + "map:east,take cable,use toolkit,use usb,back,back,talk professor").split(",")) {
+                    + "map:north,cabinet,digit:1,digit:8,digit:4,digit:2,submit,take usb,back,back,back,map:south,map:east,device:card,"
+                    + "map:east,take cable,device:toolkit,device:usb,back,back,talk professor").split(",")) {
                 click(panel, id);
             }
             assertTrue(panel.ending);
@@ -81,11 +81,30 @@ class PanelTest {
                 click(p, line);
             }
             var before = p.model.state;
-            for (String key : "digit:0,digit:4,erase,digit:1,digit:1,digit:1,digit:1,submit".split(",")) {
+            for (String key : "cabinet,digit:0,digit:4,erase,digit:1,digit:1,digit:1,digit:1,submit".split(",")) {
                 click(p, key);
             }
             assertEquals(before, p.model.state);
             assertTrue(p.model.log.getFirst().contains("时刻不对"));
+        });
+    }
+
+    @Test
+    void droppingAnItemMakesItClickableAgain() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            click(p, "map:south");
+            click(p, "take camera");
+            click(p, "slot:camera");
+            click(p, "drop camera");
+            assertEquals("lab", p.model.state.items().get("camera"));
+            click(p, "take camera");
+            click(p, "take tripod");
+            assertEquals("bag", p.model.state.items().get("camera"));
+            assertEquals("lab", p.model.state.items().get("tripod"));
+            click(p, "drop all");
+            click(p, "take tripod");
+            assertEquals("bag", p.model.state.items().get("tripod"));
         });
     }
 
@@ -100,10 +119,13 @@ class PanelTest {
         SwingUtilities.invokeAndWait(() -> {
             CampusPanel p = panel(game);
             p.setSize(1200, 780);
+            click(p, "slot:card");
             click(p, "use card");
             click(p, "map:east");
             click(p, "take cable");
+            click(p, "slot:toolkit");
             click(p, "use toolkit");
+            click(p, "slot:usb");
             click(p, "use usb");
             assertEquals(Quest.Stage.RESTORED, p.model.state.stage());
         });

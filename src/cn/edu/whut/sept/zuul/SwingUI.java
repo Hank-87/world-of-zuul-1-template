@@ -114,10 +114,10 @@ final class SwingUI {
                 JOptionPane.showMessageDialog(frame, new JScrollPane(area), "调查日志 · 最新在前", JOptionPane.PLAIN_MESSAGE);
             }
             case "help" -> JOptionPane.showMessageDialog(frame,
-                    "黄色按钮只显示线索。教室和花园的停电记录与档案柜有关。\n"
+                    "任务提示只显示线索。点击档案柜输入密码。教室和花园的停电记录与档案柜有关。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
                     + "在机房备齐网线、保险丝和工具箱，使用工具箱完成维修。\n"
-                    + "点击名称查看用途，数字表示重量，点页码翻页。归还铜哨和修好服务器均可解锁成就。\n"
+                    + "点击人物交谈，点击场景物品拾取。选中背包格子查看用途或放下。归还铜哨和修好服务器均可解锁成就。\n"
                     + "造访全部地点可解锁校园向导，同时携带两件摄影器材可解锁摄影搭档。\n"
                     + "游戏没有自动保存。退出前请使用右上角的存档按钮。",
                     "玩法帮助", JOptionPane.PLAIN_MESSAGE);

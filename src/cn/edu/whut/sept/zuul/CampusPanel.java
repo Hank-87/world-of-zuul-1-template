@@ -33,7 +33,15 @@ final class CampusPanel extends JPanel {
     private final Consumer<String> action;
     /** 每个地点只绘制一次原图。 */
     private final Map<String, BufferedImage> scenes = new HashMap<>();
-    /** 两个物品列表的独立页码。 */
+    /** 点击格子选中的物品。 */
+    private String selected = "";
+    /** 最近一次对话的角色。 */
+    private String speaker = "";
+    /** 档案柜打开输入面板。 */
+    private boolean typing;
+    /** 当前视图对应的游戏。 */
+    private DesktopModel active;
+    /** 场景拾取区与背包独立翻页。 */
     private final int[] pages = {0, 0};
     /** 鼠标当前所在按钮。 */
     private String hover = "";
@@ -42,17 +50,17 @@ final class CampusPanel extends JPanel {
     /** 单次绘制过程使用的图形上下文。 */
     private Graphics2D g;
     /** 深色文字。 */
-    private static final Color INK = new Color(0x163b40);
+    private static final Color INK = new Color(0x192f3f);
     /** 主操作色。 */
-    private static final Color JADE = new Color(0x106d63);
+    private static final Color JADE = new Color(0x12695f);
     /** 提示文字。 */
     private static final Color MUTED = new Color(0x526d6c);
     /** 纸张底色。 */
-    private static final Color PAPER = new Color(0xfffcf1);
+    private static final Color PAPER = new Color(0xfff5db);
     /** 高亮与进度。 */
     private static final Color GOLD = new Color(0xffca68);
     /** 浅色按钮。 */
-    private static final Color MINT = new Color(0xdcece2);
+    private static final Color MINT = new Color(0xd5e5d7);
 
     /**
      * 建立鼠标和键盘交互。
@@ -70,6 +78,10 @@ final class CampusPanel extends JPanel {
                     setCursor(Cursor.getPredefinedCursor(key.isEmpty() ? Cursor.DEFAULT_CURSOR : Cursor.HAND_CURSOR));
                     repaint();
                 }
+            }
+            @Override public void mouseExited(MouseEvent e) {
+                hover = "";
+                repaint();
             }
             @Override public void mousePressed(MouseEvent e) {
                 if (SwingUtilities.isLeftMouseButton(e)) {
@@ -101,9 +113,30 @@ final class CampusPanel extends JPanel {
      * @param key 控件标识
      */
     void perform(String key) {
+        if (key.startsWith("device:")) {
+            String id = key.substring(7);
+            if ("cabinet".equals(model.state.items().get(id))) {
+                speaker = selected = "";
+                model.log.addFirst("备份 U 盘仍锁在档案室的柜子里。");
+                refresh();
+                return;
+            }
+            if (!"bag".equals(model.state.items().get(id))) {
+                speaker = selected = "";
+                model.log.addFirst("需要" + LABELS.get(id) + "，可以在" + LABELS.get(model.state.items().get(id)) + "找到。");
+                refresh();
+                return;
+            }
+            key = "use " + id;
+        }
         String line = key.startsWith("map:") ? "go " + key.substring(4) : key;
         boolean complete = model.state.stage() == Quest.Stage.COMPLETE;
+        speaker = line.startsWith("talk ") ? line.substring(5) : "";
         model.act(line);
+        selected = "";
+        if (!model.state.room().equals("archive") || !"cabinet".equals(model.state.items().get("usb"))) {
+            typing = false;
+        }
         ending = !complete && model.state.stage() == Quest.Stage.COMPLETE;
         refresh();
     }
@@ -123,7 +156,14 @@ final class CampusPanel extends JPanel {
         if (busy || !buttons.containsKey(key)) {
             return;
         }
-        if (key.startsWith("digit:")) {
+        if (key.startsWith("slot:")) {
+            selected = key.substring(5);
+            refresh();
+        } else if (key.equals("cabinet")) {
+            typing = !typing;
+            digits = "";
+            refresh();
+        } else if (key.startsWith("digit:")) {
             if (digits.length() < 4) {
                 digits += key.substring(6);
             }
@@ -136,6 +176,7 @@ final class CampusPanel extends JPanel {
             digits = "";
             action.accept("open " + code);
         } else if (key.startsWith("page")) {
+            selected = "";
             pages[key.equals("page0") ? 0 : 1]++;
             refresh();
         } else {
@@ -178,6 +219,12 @@ final class CampusPanel extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         buttons.clear();
+        if (active != model) {
+            active = model;
+            typing = false;
+            speaker = selected = digits = hover = "";
+            Arrays.fill(pages, 0);
+        }
         if (model == null || ending) {
             cover();
         } else {
@@ -213,146 +260,205 @@ final class CampusPanel extends JPanel {
     /** 绘制地点、任务、反馈与操作面板。 */
     private void play() {
         GameSnapshot s = model.state;
-        rect(0, 0, 1200, 780, new Color(0xecebdd), 0);
-        rect(0, 0, 1200, 72, INK, 0);
+        rect(0, 0, 1200, 780, new Color(0x111f2e), 0);
+        rect(0, 0, 1200, 64, INK, 0);
         text("校园探险", 28, 46, 26, GOLD, false, 130);
         text("消失的实验数据", 165, 45, 19, PAPER, false, 200);
         text(s.name() + "   ·   已探索 " + s.visited().size() + "/12", 394, 45, 17, MINT, false, 257);
         int x = 672;
         for (String pair : List.of("log 日志", "help 帮助", "settings 设置", "save 存档", "load 读档", "quit 退出")) {
             String[] parts = pair.split(" ");
-            button(parts[0], parts[1], x, 16, 77, 40, x == 927 ? GOLD : MINT);
+            button(parts[0], parts[1], x, 12, 77, 40, x == 927 ? GOLD : MINT);
             x += 85;
         }
-        scene(s.room(), 24, 94, 740, 428);
-        rect(39, 109, 145, 42, INK, 14);
-        text(LABELS.get(s.room()), 111, 138, 20, PAPER, true, 128);
-        rect(24, 522, 740, 96, INK, 0);
-        text("当前任务", 47, 556, 16, GOLD, false, 118);
-        text(model.objective(), 47, 593, 22, PAPER, false, 445);
-        if (s.stage() != Quest.Stage.COMPLETE) {
-            button("task", "任务提示", 633, 542, 241, 56, GOLD);
-        } else {
-            button("summary", "查看通关记录", 633, 542, 241, 56, GOLD);
-        }
-        rect(24, 633, 740, 121, PAPER, 18);
-        text("调查记录", 45, 665, 18, JADE, false, 160);
-        text(model.log.getFirst(), 45, 701, 20, INK, false, 695);
-        if (model.log.size() > 1) {
-            text(model.log.get(1), 45, 733, 16, MUTED, false, 695);
-        }
-        Npc npc = Npc.at(model.game.world(), model.game.world().room(s.room()));
-        if (npc != null) {
-            button("talk " + npc.id, "与" + LABELS.get(npc.id) + "交谈", 564, 457, 182, 47, PAPER);
-        }
-        if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
-            keypad(s);
-        } else if (s.room().equals("server")) {
-            boolean fixed = "installed".equals(s.items().get("fuse"));
-            rect(42, 449, 704, 56, INK, 13);
-            text(fixed ? "服务器在线" : "等待维修", 63, 485, 18, GOLD, false, 121);
-            int col = 203;
-            for (String id : List.of("toolkit", "fuse", "cable", "usb")) {
-                boolean ready = "bag".equals(s.items().get(id)) || (fixed && !id.equals("usb"));
-                text((ready ? "● " : "○ ") + LABELS.get(id), col, 485, 17,
-                        ready ? MINT : GOLD, false, 127);
-                col += 132;
-            }
-        }
+        scene(s.room(), 12, 76, 824, 528);
+        rect(28, 92, 144, 42, INK, 6);
+        text(LABELS.get(s.room()), 100, 121, 20, GOLD, true, 126);
+        actors();
+        pickups();
         map();
-        items(false, 359);
-        items(true, 556);
+        mission();
+        bag();
+        dialogue();
     }
 
-    /** 只给真实相邻的地图节点绑定移动操作。 */
-    private void map() {
-        rect(784, 94, 392, 250, PAPER, 18);
-        text("校园地图", 804, 128, 20, INK, false, 145);
-        if (!model.state.history().isEmpty()) {
-            button("back", "原路返回", 1040, 101, 116, 34, MINT);
+    /** 对话人物与设备使用场景坐标。 */
+    private void actors() {
+        GameSnapshot s = model.state;
+        Npc npc = Npc.at(model.game.world(), model.game.world().room(s.room()));
+        if (npc != null) {
+            String key = "talk " + npc.id;
+            int x = s.room().equals("outside") ? 651 : 46;
+            int y = s.room().equals("outside") ? 386 : 393;
+            rect(x-8, y+130, 110, 13, new Color(20, 15, 35, 125), 12);
+            Portrait.draw(g, npc.id, x, y, 6);
+            rect(x-22, y-47, 140, 39, hover.equals(key) ? PAPER : GOLD, 8);
+            text(LABELS.get(npc.id) + " · 交谈", x+48, y-21, 17, INK, true, 132);
+            buttons.put(key, new Rectangle(x-22, y-47, 140, 188));
         }
+        if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
+            button("cabinet", typing ? "收起键盘" : "检查档案柜", 348, 153, 156, 40, GOLD);
+            if (typing) keypad(s);
+        } else if (s.room().equals("server")) {
+            boolean fixed = "installed".equals(s.items().get("fuse"));
+            rect(126, 138, 596, 44, INK, 8);
+            text(fixed ? "已上线" : "待维修", 140, 167, 18, GOLD, false, 90);
+            int col = 235;
+            for (String id : List.of("toolkit", "fuse", "cable", "usb")) {
+                boolean ready = "bag".equals(s.items().get(id)) || (fixed && !id.equals("usb"));
+                text((ready ? "● " : "○ ") + LABELS.get(id), col, 167, 16, ready ? MINT : GOLD, false, 115);
+                col += 120;
+            }
+            device(fixed ? "usb" : "toolkit", fixed ? "恢复备份" : "维修服务器", 388, 317);
+        } else if (s.room().equals("office") && !s.unlocked()) {
+            device("card", "刷门禁卡", 630, 307);
+        }
+    }
+
+    /**
+     * 设备复用背包操作，在材料不足时提供提示。
+     * @param id 需要的物品
+     * @param title 操作
+     * @param x 左边
+     * @param y 顶端
+     */
+    private void device(String id, String title, int x, int y) {
+        boolean ready = "bag".equals(model.state.items().get(id));
+        button("device:" + id, ready ? title : "需要" + LABELS.get(id), x, y, 153, 42, ready ? GOLD : MINT);
+    }
+
+    /** 物品按房间归属绘制，丢下的物品也可以再次拾取。 */
+    private void pickups() {
+        List<Item> floor = model.game.visibleItems(false);
+        int page = pages[0] % Math.max(1, (floor.size()+5)/6);
+        if (floor.size() > 6) button("page0", "更多物品 >", 672, 94, 140, 38, PAPER);
+        int[] anchors = model.state.room().equals("outside")
+                ? new int[]{336, 538, 134, 437, 235, 33}
+                : new int[]{388, 592, 184, 490, 694, 286};
+        for (int i = 0; i < 6 && page*6+i < floor.size(); i++) {
+            Item item = floor.get(page*6+i);
+            String id = item.id();
+            String key = "take " + id;
+            int x = anchors[i], y = 483 + (i%2)*20;
+            boolean hot = hover.equals(key);
+            rect(x+10, y+42, 70, 11, new Color(0,0,0,100), 10);
+            rect(x+19, y, 52, 52, hot ? GOLD : PAPER, 12);
+            rect(x+22, y+3, 46, 46, hot ? PAPER : MINT, 8);
+            icon(id, x+27, y+8, 3);
+            rect(x, y+55, 90, 31, hot ? GOLD : INK, 6);
+            text(LABELS.get(id), x+45, y+77, 15, hot ? INK : PAPER, true, 85);
+            buttons.put(key, new Rectangle(x, y, 90, 86));
+        }
+    }
+
+    /** 小地图仅对真实出口绑定移动操作。 */
+    private void map() {
+        rect(848, 76, 340, 256, INK, 10);
+        text("校园地图", 865, 107, 19, GOLD, false, 120);
+        if (!model.state.history().isEmpty()) button("back", "原路返回", 1066, 84, 107, 32, MINT);
         Map<String, Point> points = new LinkedHashMap<>();
         for (int row = 0; row < GRID.length; row++) {
             for (int col = 0; col < GRID[row].length; col++) {
-                if (!GRID[row][col].isEmpty()) {
-                    points.put(GRID[row][col], new Point(834 + 73 * col, 157 + 48 * row));
-                }
+                if (!GRID[row][col].isEmpty()) points.put(GRID[row][col], new Point(890+64*col, 144+49*row));
             }
         }
+        Stroke saved = g.getStroke();
         g.setStroke(new BasicStroke(3));
-        g.setColor(new Color(0x91aa9c));
+        g.setColor(new Color(0x66878d));
         for (var e : points.entrySet()) {
             for (String dir : List.of("east", "south")) {
                 Point to = points.get(model.exit(e.getKey(), dir));
-                if (to != null) {
-                    g.drawLine(e.getValue().x, e.getValue().y, to.x, to.y);
-                }
+                if (to != null) g.drawLine(e.getValue().x, e.getValue().y, to.x, to.y);
             }
         }
-        text("点击相邻地点移动", 805, 162, 15, JADE, false, 235);
+        g.setStroke(saved);
+        text("浅绿可达  ·  点击移动", 866, 149, 15, MINT, false, 208);
         points.forEach((id, p) -> {
             boolean here = id.equals(model.state.room());
             boolean seen = model.state.visited().contains(id);
             String name = id.equals("portal") ? "传送" : LABELS.get(id);
-            if (id.equals("server") && !model.state.unlocked()) {
-                name = "机房·锁";
-            }
-            rect(p.x - 33, p.y - 17, 66, 34, here ? JADE : seen ? MINT : new Color(0xebe7d8), 11);
-            text((here ? "●" : seen ? "+" : "") + name, p.x, p.y + 6, 15,
-                    here ? PAPER : INK, true, 61);
+            boolean locked = id.equals("server") && !model.state.unlocked();
+            Color fill = here ? GOLD : seen ? new Color(0x35616a) : new Color(0x283f52);
             for (String dir : List.of("north", "east", "south", "west")) {
                 if (id.equals(model.exit(model.state.room(), dir))) {
-                    buttons.put("map:" + dir, new Rectangle(p.x - 33, p.y - 17, 66, 34));
+                    buttons.put("map:" + dir, new Rectangle(p.x-29, p.y-17, 58, 34));
+                    fill = hover.equals("map:"+dir) ? PAPER : MINT;
                 }
+            }
+            rect(p.x-29, p.y-17, 58, 34, fill, 8);
+            Color ink = here || fill == MINT || fill == PAPER ? INK : seen ? PAPER : new Color(0xacc0c4);
+            text(name, p.x, p.y+6, 15, ink, true, 54);
+            if (locked) {
+                rect(p.x+16, p.y-21, 10, 12, GOLD, 8);
+                rect(p.x+18, p.y-19, 6, 7, INK, 5);
+                rect(p.x+14, p.y-15, 14, 10, GOLD, 2);
             }
         });
     }
 
-    /**
-     * 每页显示三件物品；页码随房间切换归零。
-     * @param bag 是否为背包
-     * @param y 面板上边界
-     */
-    private void items(boolean bag, int y) {
-        List<Item> all = model.game.visibleItems(bag);
-        if (bag) {
-            all = all.stream().sorted(Comparator.comparing(item ->
-                    !Set.of("card", "toolkit", "usb").contains(item.id()))).toList();
+    /** 当前调查目标。 */
+    private void mission() {
+        rect(848, 344, 340, 104, INK, 10);
+        text("当前任务", 865, 380, 19, GOLD, false, 128);
+        boolean done = model.state.stage() == Quest.Stage.COMPLETE;
+        button(done ? "summary" : "task", done ? "通关记录" : "任务提示", 1066, 355, 107, 34, GOLD);
+        text(model.objective(), 865, 423, 17, PAPER, false, 309);
+    }
+
+    /** 显示背包、选中物品以及可用动作。 */
+    private void bag() {
+        List<Item> items = model.game.visibleItems(true);
+        int weight = items.stream().mapToInt(Item::weight).sum();
+        int limit = model.state.capacity();
+        rect(848, 460, 340, 308, INK, 10);
+        text("背包", 865, 494, 19, GOLD, false, 62);
+        text(weight + " / " + limit, 925, 493, 16, MINT, false, 76);
+        rect(865, 508, 306, 6, MUTED, 4);
+        rect(865, 508, 306*weight/limit, 6, weight == limit ? GOLD : MINT, 4);
+        if (!items.isEmpty()) button("drop all", "全放下", 1090, 470, 82, 32, MINT);
+        int page = pages[1] % Math.max(1, (items.size()+9)/10);
+        if (items.size()>10) button("page1", (page+1)+"/2 >", 1007, 470, 76, 32, MINT);
+        for (int i=0; i<10; i++) {
+            int x=863+i%5*63, y=528+i/5*77;
+            rect(x, y, 57, 70, new Color(0x293f50), 8);
+            if (page*10+i >= items.size()) continue;
+            String id = items.get(page*10+i).id();
+            rect(x, y, 57, 70, selected.equals(id) ? GOLD : hover.equals("slot:"+id) ? PAPER : MINT, 8);
+            icon(id, x+11, y+6, 3);
+            text(LABELS.get(id), x+29, y+61, 14, INK, true, 53);
+            buttons.put("slot:"+id, new Rectangle(x,y,57,70));
         }
-        int weight = all.stream().mapToInt(Item::weight).sum();
-        rect(784, y, 392, bag ? 201 : 182, PAPER, 18);
-        text(bag ? "我的背包" : "地面物品", 804, y + 32, 19, INK, false, 112);
-        text(bag ? weight + " / " + model.state.capacity() : "总重 " + weight, 918, y + 32, 16, MUTED, false, 85);
-        if (bag) {
-            rect(804, y + 44, 352, 6, MINT, 6);
-            rect(804, y + 44, 352 * weight / model.state.capacity(), 6, JADE, 6);
-            if (!all.isEmpty()) {
-                button("drop all", "全放下", 1082, y + 7, 77, 32, MINT);
+        if (selected.isEmpty()) {
+            text(items.isEmpty() ? "点击场景中的物品拾取" : "选中物品后可使用或放下", 1018, 728, 16, MINT, true, 310);
+        } else {
+            button("info:"+selected, "详情", 864, 701, 90, 45, MINT);
+            if (Set.of("usb", "card", "cookie", "toolkit").contains(selected)) {
+                boolean eat = selected.equals("cookie");
+                button(eat ? "eat cookie" : "use "+selected, eat ? "食用" : "使用", 968, 701, 100, 45, GOLD);
             }
+            button("drop "+selected, "放下", 1082, 701, 90, 45, MINT);
         }
-        int index = bag ? 1 : 0;
-        int count = Math.max(1, (all.size() + 2) / 3);
-        int page = pages[index] % count;
-        if (count > 1) {
-            button("page" + index, (page + 1) + "/" + count + " >", 1003, y + 7, 71, 32, MINT);
+    }
+
+    /** 对话和悬停说明共用下方区域，不修改调查记录。 */
+    private void dialogue() {
+        rect(12, 616, 824, 152, INK, 10);
+        String id = hover.startsWith("take ") || hover.startsWith("slot:") ? hover.substring(5) : selected;
+        if (!id.isEmpty()) {
+            Item item = model.game.visibleItems(!hover.startsWith("take ")).stream()
+                    .filter(i -> i.id().equals(id)).findFirst().orElseThrow();
+            text(LABELS.get(id)+"   ·   重量 "+item.weight(), 42, 658, 20, GOLD, false, 650);
+            text(model.description(id), 42, 702, 19, PAPER, false, 747);
+            text(hover.startsWith("take ") ? "点击拾取" : "在背包中选择操作", 42, 742, 16, MINT, false, 520);
+            return;
         }
-        if (all.isEmpty()) {
-            text(bag ? "背包还是空的" : "这里没有可拾取的物品", 980, y + 113, 17, MUTED, true, 350);
-        }
-        int top = y + (bag ? 60 : 44);
-        for (int i = page * 3; i < Math.min(page * 3 + 3, all.size()); i++) {
-            Item item = all.get(i);
-            String id = item.id();
-            icon(id, 804, top + 6);
-            text(LABELS.get(id) + "  ·  " + item.weight(), 836, top + 25, 17, INK, false, 138);
-            buttons.put("info:" + id, new Rectangle(804, top, 171, 37));
-            if (bag && Set.of("usb", "card", "cookie", "toolkit").contains(id)) {
-                button(id.equals("cookie") ? "eat cookie" : "use " + id,
-                        id.equals("cookie") ? "食用" : "使用", 982, top, 80, 36, JADE);
-            }
-            button((bag ? "drop " : "take ") + id, bag ? "放下" : "拾取", 1075, top, 83, 36, bag ? MINT : JADE);
-            top += 44;
-        }
+        int x = speaker.isEmpty() ? 42 : 148;
+        if (!speaker.isEmpty()) Portrait.draw(g, speaker, 41, 635, 5);
+        text(speaker.isEmpty() ? "调查记录" : LABELS.get(speaker), x, 658, 19, GOLD, false, 220);
+        String line = model.log.getFirst();
+        if (!speaker.isEmpty()) line = line.replaceFirst("^" + LABELS.get(speaker) + "[说问]，", "");
+        text(line, x, 704, 20, PAPER, false, 807-x);
+        if (model.log.size()>1) text(model.log.get(1), x, 743, 16, new Color(0xa0b9c1), false, 807-x);
     }
 
     /**
@@ -422,11 +528,12 @@ final class CampusPanel extends JPanel {
      * @param id 物品标识
      * @param x 左
      * @param y 上
+     * @param zoom 像素倍率
      */
-    private void icon(String id, int x, int y) {
+    private void icon(String id, int x, int y, int zoom) {
         Graphics2D p = (Graphics2D) g.create();
         p.translate(x, y);
-        p.scale(2, 2);
+        p.scale(zoom, zoom);
         p.setColor(INK);
         Color clay = new Color(0xc86a40);
         switch (id) {
@@ -543,27 +650,27 @@ final class CampusPanel extends JPanel {
      * @param state 当前进度
      */
     private void keypad(GameSnapshot state) {
-        rect(95, 156, 598, 222, INK, 20);
-        text("档案柜  /  停电时刻", 119, 193, 21, GOLD, false, 240);
-        text("24 小时制", 375, 192, 17, PAPER, false, 105);
+        rect(95, 210, 598, 222, INK, 20);
+        text("档案柜  /  停电时刻", 119, 247, 21, GOLD, false, 240);
+        text("24 小时制", 375, 246, 17, PAPER, false, 105);
         for (int i = 0; i < 4; i++) {
             int x = 482 + 40 * i + (i >= 2 ? 20 : 0);
-            rect(x, 165, 34, 39, i == digits.length() ? GOLD : MINT, 9);
-            text(i < digits.length() ? digits.substring(i, i + 1) : "·", x + 17, 193, 21, INK, true, 30);
+            rect(x, 219, 34, 39, i == digits.length() ? GOLD : MINT, 9);
+            text(i < digits.length() ? digits.substring(i, i + 1) : "·", x + 17, 247, 21, INK, true, 30);
         }
-        text(":", 569, 192, 22, GOLD, true, 15);
+        text(":", 569, 246, 22, GOLD, true, 15);
         text(state.visited().contains("theater") ? "教室 · 傍晚六点" : "教室 · 待调查",
-                121, 227, 17, MINT, false, 245);
+                121, 281, 17, MINT, false, 245);
         text(state.visited().contains("garden") ? "花园 · 分钟数是七个六相加" : "花园 · 待调查",
-                377, 227, 17, MINT, false, 280);
+                377, 281, 17, MINT, false, 280);
         for (int i = 0; i < 10; i++) {
-            button("digit:" + i, Integer.toString(i), 120 + i * 55, 244, 48, 46, PAPER);
+            button("digit:" + i, Integer.toString(i), 120 + i * 55, 298, 48, 46, PAPER);
         }
-        button("erase", "清空", 120, 309, 185, 48, MINT);
+        button("erase", "清空", 120, 363, 185, 48, MINT);
         if (digits.length() == 4) {
-            button("submit", "打开柜门", 320, 309, 342, 48, GOLD);
+            button("submit", "打开柜门", 320, 363, 342, 48, GOLD);
         } else {
-            text("输入四位数后可开柜", 490, 342, 17, PAPER, true, 315);
+            text("输入四位数后可开柜", 490, 396, 17, PAPER, true, 315);
         }
     }
 }

@@ -34,7 +34,7 @@ final class DesktopModel {
     DesktopModel(Game game) {
         this.game = game;
         state = game.snapshot();
-        log.add("点击相邻地点移动。遇到困难时查看任务提示。");
+        log.add("点击地图上的浅绿地点移动，点击场景中的人物交谈。");
     }
 
     /** 只展示线索，不执行任务动作。 */
