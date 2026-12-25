@@ -13,6 +13,7 @@ final class DesktopModel {
             entry("server", "机房"), entry("office", "办公室"), entry("garden", "花园"),
             entry("dorm", "宿舍"), entry("gym", "体育馆"), entry("portal", "异常实验室"),
             entry("north", "北"), entry("east", "东"), entry("south", "南"), entry("west", "西"),
+            entry("whistle", "铜哨"), entry("toolkit", "工具箱"), entry("fuse", "保险丝"),
             entry("card", "门禁卡"), entry("usb", "备份 U 盘"), entry("book", "图鉴"),
             entry("tripod", "三脚架"), entry("camera", "相机"), entry("cookie", "魔法饼干"),
             entry("leaf", "枫叶"), entry("lamp", "台灯"), entry("pen", "钢笔"), entry("ball", "篮球"),
@@ -155,6 +156,9 @@ final class DesktopModel {
      */
     String description(String id) {
         return switch (id) {
+            case "whistle" -> "刻着保安姓名的铜哨，拿回校门交给他。";
+            case "toolkit" -> "宿舍维修箱。带上保险丝和网线，在机房使用。";
+            case "fuse" -> "一枚备用保险丝，维修服务器时需要。";
             case "card" -> "机房门禁卡。在办公室点击使用，刷卡后可向东进入机房。";
             case "usb" -> "标签写着“离线备份”。请先找管理员确认来源，再带到机房使用。";
             case "cookie" -> "魔法饼干。食用后负重上限从 10 提高到 12。";

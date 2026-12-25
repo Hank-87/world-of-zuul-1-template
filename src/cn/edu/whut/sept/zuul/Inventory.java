@@ -98,7 +98,7 @@ final class Inventory {
      */
     String heaviestOptionalItem() {
         return items.values().stream()
-                .filter(item -> !item.id().equals("card") && !item.id().equals("usb"))
+                .filter(item -> !java.util.Set.of("card", "usb", "whistle", "toolkit", "cable", "fuse").contains(item.id()))
                 .max(java.util.Comparator.comparingInt(Item::weight)).orElseThrow().id();
     }
 

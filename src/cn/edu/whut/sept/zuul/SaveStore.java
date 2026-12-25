@@ -119,6 +119,7 @@ final class SaveStore {
                         slot, state.name(), state.room(), state.capacity(),
                         state.stage().name().toLowerCase(Locale.ROOT),
                         state.unlocked() ? 1 : 0, state.photo() ? 1 : 0);
+                write(db, "INSERT INTO campaign VALUES(?,?)", slot, 5);
                 for (var entry : state.items().entrySet()) {
                     write(db, "INSERT INTO item_locations VALUES(?,?,?)", slot, entry.getKey(), entry.getValue());
                 }
@@ -155,6 +156,19 @@ final class SaveStore {
             try (ResultSet r = s.executeQuery("SELECT item,holder FROM item_locations WHERE slot=" + slot)) {
                 while (r.next()) {
                     items.put(r.getString(1), r.getString(2));
+                }
+            }
+            try (ResultSet r = s.executeQuery("SELECT version FROM campaign WHERE slot=" + slot)) {
+                if (!r.next()) {
+                    if (items.size() != 15 || items.containsKey("whistle")
+                            || items.containsKey("toolkit") || items.containsKey("fuse")) {
+                        throw new SQLException("Incomplete legacy slot");
+                    }
+                    items.put("whistle", "gym");
+                    items.put("toolkit", "dorm");
+                    items.put("fuse", "pub");
+                } else if (r.getInt(1) != 5) {
+                    throw new SQLException("Unknown campaign");
                 }
             }
             try (ResultSet r = s.executeQuery("SELECT step,room FROM history WHERE slot=" + slot + " ORDER BY step")) {

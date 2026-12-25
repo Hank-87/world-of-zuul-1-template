@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS visited (
     PRIMARY KEY (slot, room)
 );
 
+-- Existing v0.4 slots have no campaign row.
+CREATE TABLE IF NOT EXISTS campaign (
+    slot INTEGER PRIMARY KEY REFERENCES save_slots(slot) ON DELETE CASCADE,
+    version INTEGER NOT NULL CHECK (version = 5)
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     preference TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
