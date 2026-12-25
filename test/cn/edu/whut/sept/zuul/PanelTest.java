@@ -48,11 +48,29 @@ class PanelTest {
                 click(panel, id);
             }
             assertTrue(panel.ending);
+            assertTrue(panel.model.state.badges().contains("拾金不昧"));
+            assertTrue(panel.model.state.badges().contains("维修能手"));
             panel.ending = false;
             click(panel, "talk professor");
             assertFalse(panel.ending);
             click(panel, "go north");
             assertEquals("outside", panel.model.state.room());
+        });
+    }
+
+    @Test
+    void keypadAllowsCorrectionsAndNeverMovesPlayer() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            CampusPanel p = panel(new Game());
+            for (String line : "go west,go south,back,back,go east,go east,go north".split(",")) {
+                click(p, line);
+            }
+            var before = p.model.state;
+            for (String key : "digit:0,digit:4,erase,digit:1,digit:1,digit:1,digit:1,submit".split(",")) {
+                click(p, key);
+            }
+            assertEquals(before, p.model.state);
+            assertTrue(p.model.log.getFirst().contains("时刻不对"));
         });
     }
 

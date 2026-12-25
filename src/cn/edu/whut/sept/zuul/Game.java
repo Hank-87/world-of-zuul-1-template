@@ -194,7 +194,7 @@ public final class Game {
             return CommandResult.reply("That person is not here. Try look.");
         }
         boolean closing = npc == Npc.PROFESSOR && quest.stage() == Quest.Stage.RESTORED;
-        String response = npc == Npc.GUARD ? campus.guard(player) : quest.talk(npc, player);
+        String response = quest.talk(npc, player, campus);
         return CommandResult.reply(closing ? response + campus.achievements() : response);
     }
 

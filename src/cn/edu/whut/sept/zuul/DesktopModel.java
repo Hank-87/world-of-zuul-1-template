@@ -13,7 +13,7 @@ final class DesktopModel {
             entry("server", "机房"), entry("office", "办公室"), entry("garden", "花园"),
             entry("dorm", "宿舍"), entry("gym", "体育馆"), entry("portal", "异常实验室"),
             entry("north", "北"), entry("east", "东"), entry("south", "南"), entry("west", "西"),
-            entry("whistle", "铜哨"), entry("toolkit", "工具箱"), entry("fuse", "保险丝"),
+            entry("bag", "背包"), entry("whistle", "铜哨"), entry("toolkit", "工具箱"), entry("fuse", "保险丝"),
             entry("card", "门禁卡"), entry("usb", "备份 U 盘"), entry("book", "图鉴"),
             entry("tripod", "三脚架"), entry("camera", "相机"), entry("cookie", "魔法饼干"),
             entry("leaf", "枫叶"), entry("lamp", "台灯"), entry("pen", "钢笔"), entry("ball", "篮球"),
@@ -39,14 +39,25 @@ final class DesktopModel {
 
     /** 只展示线索，不执行任务动作。 */
     void showHint() {
-        log.addFirst(switch (state.stage()) {
+        String clue = switch (state.stage()) {
             case NEW -> "校门南边的实验室还亮着灯，教授可能在那里。";
             case ACCEPTED -> "穿过阶梯教室，向东就是图书馆。管理员保管备份记录。";
-            case LOCATED -> state.items().get("usb").equals("cabinet")
-                    ? "教室与花园记下停电时刻，档案柜按 24 小时制输入。" : objective();
+            case LOCATED -> {
+                if (state.items().get("usb").equals("cabinet")) {
+                    yield "停电记录 · " + (state.visited().contains("theater") ? "傍晚六点" : "到阶梯教室查小时")
+                            + " · " + (state.visited().contains("garden") ? "分钟为七个六相加" : "到花园查分钟");
+                }
+                if (state.unlocked() && !state.items().get("fuse").equals("installed")) {
+                    yield "维修清单 · " + java.util.List.of("toolkit", "fuse", "cable").stream()
+                            .map(id -> LABELS.get(id) + "在" + LABELS.get(state.items().get(id)))
+                            .collect(java.util.stream.Collectors.joining("，"));
+                }
+                yield objective();
+            }
             case RESTORED -> "教授正在实验室等你确认恢复结果。";
             case COMPLETE -> "调查已结束，剩余成就仍可继续探索。";
-        });
+        };
+        if (!log.getFirst().equals(clue)) log.addFirst(clue);
     }
 
     /**
@@ -95,7 +106,7 @@ final class DesktopModel {
                 return "服务器离线 · 去" + LABELS.get(owner) + "找" + LABELS.get(id);
             }
         }
-        return "材料已齐，到机房使用工具箱";
+        return state.room().equals("server") ? "材料已齐，使用工具箱维修服务器" : "材料已齐，到机房使用工具箱";
     }
 
     /**

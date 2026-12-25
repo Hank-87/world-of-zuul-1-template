@@ -114,7 +114,7 @@ final class SwingUI {
                 JOptionPane.showMessageDialog(frame, new JScrollPane(area), "调查日志 · 最新在前", JOptionPane.PLAIN_MESSAGE);
             }
             case "help" -> JOptionPane.showMessageDialog(frame,
-                    "黄色按钮只显示调查线索，路线和物品由你选择。\n"
+                    "黄色按钮只显示线索。教室和花园的停电记录与档案柜有关。\n"
                     + "点击相邻地点或用方向键移动，退格键原路返回。\n"
                     + "在机房备齐网线、保险丝和工具箱，使用工具箱完成维修。\n"
                     + "点击名称查看用途，数字表示重量，点页码翻页。归还铜哨和修好服务器均可解锁成就。\n"

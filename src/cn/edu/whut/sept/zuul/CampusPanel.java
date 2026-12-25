@@ -260,6 +260,17 @@ final class CampusPanel extends JPanel {
         }
         if (s.room().equals("archive") && s.items().get("usb").equals("cabinet")) {
             keypad(s);
+        } else if (s.room().equals("server")) {
+            boolean fixed = "installed".equals(s.items().get("fuse"));
+            rect(42, 317, 704, 56, INK, 13);
+            text(fixed ? "服务器在线" : "等待维修", 63, 353, 18, GOLD, false, 121);
+            int col = 203;
+            for (String id : List.of("toolkit", "fuse", "cable", "usb")) {
+                boolean ready = "bag".equals(s.items().get(id)) || (fixed && !id.equals("usb"));
+                text((ready ? "● " : "○ ") + LABELS.get(id), col, 353, 17,
+                        ready ? MINT : GOLD, false, 127);
+                col += 132;
+            }
         }
         map();
         items(false, 359);
@@ -430,6 +441,30 @@ final class CampusPanel extends JPanel {
         p.setColor(INK);
         Color clay = new Color(0xc86a40);
         switch (id) {
+            case "whistle" -> {
+                p.setColor(clay);
+                p.fillOval(0, 4, 8, 8);
+                p.fillRect(5, 3, 7, 4);
+                p.setColor(INK);
+                p.fillOval(2, 6, 4, 4);
+                p.fillRect(7, 3, 2, 2);
+            }
+            case "toolkit" -> {
+                p.drawRect(4, 1, 4, 4);
+                p.setColor(clay);
+                p.fillRect(0, 4, 12, 7);
+                p.setColor(INK);
+                p.fillRect(0, 6, 12, 1);
+                p.setColor(GOLD);
+                p.fillRect(5, 6, 2, 2);
+            }
+            case "fuse" -> {
+                p.fillRect(0, 4, 12, 5);
+                p.setColor(MINT);
+                p.fillRect(2, 4, 8, 5);
+                p.setColor(clay);
+                p.fillRect(2, 6, 8, 1);
+            }
             case "card", "letter" -> {
                 p.fillRect(0, 2, 12, 9);
                 p.setColor(id.equals("card") ? GOLD : PAPER);
@@ -521,7 +556,13 @@ final class CampusPanel extends JPanel {
     private void keypad(GameSnapshot state) {
         rect(95, 156, 598, 222, INK, 20);
         text("档案柜  /  停电时刻", 119, 193, 21, GOLD, false, 240);
-        text("24 小时制    " + (digits + "____").substring(0, 4), 375, 193, 22, PAPER, false, 270);
+        text("24 小时制", 375, 192, 17, PAPER, false, 105);
+        for (int i = 0; i < 4; i++) {
+            int x = 482 + 40 * i + (i >= 2 ? 20 : 0);
+            rect(x, 165, 34, 39, i == digits.length() ? GOLD : MINT, 9);
+            text(i < digits.length() ? digits.substring(i, i + 1) : "·", x + 17, 193, 21, INK, true, 30);
+        }
+        text(":", 569, 192, 22, GOLD, true, 15);
         text(state.visited().contains("theater") ? "教室 · 傍晚六点" : "教室 · 待调查",
                 121, 227, 17, MINT, false, 245);
         text(state.visited().contains("garden") ? "花园 · 分钟数是七个六相加" : "花园 · 待调查",

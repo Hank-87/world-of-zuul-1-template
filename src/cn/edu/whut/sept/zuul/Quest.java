@@ -24,13 +24,14 @@ final class Quest {
 
     /**
      * 接收已经核实在场的角色。
+     * @param campus 本局校园与保管物品
      * @param npc 对话对象
      * @param player 用于结束时显示探索统计
      * @return 对话和首次通关反馈
      */
-    String talk(Npc npc, Player player) {
+    String talk(Npc npc, Player player, Campus campus) {
         return switch (npc) {
-            case GUARD -> "Guard: The lab is south. For the library, go east twice from here.";
+            case GUARD -> campus.guard(player);
             case PROFESSOR -> professor(player);
             case LIBRARIAN -> librarian();
         };
